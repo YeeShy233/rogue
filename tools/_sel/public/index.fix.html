@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0722">
+<title>MARVEL ROGUE · 漫威肉鸽</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+<div id="netbanner" class="hidden"></div>
+
+<div id="hud">
+  <div class="bar-wrap"><div class="bar hp"><i id="hpfill"></i></div><b id="hptext">100 / 100</b></div>
+  <div class="bar-wrap"><div class="bar xp"><i id="xpfill"></i></div><b id="xptext">Lv.1</b></div>
+  <div id="stats">�?12　🏃 250　💀 0</div>
+  <div id="attrs"></div>
+  <div id="stagebox">�?1 关　0 / 10</div>
+  <div id="weapons"></div>
+  <div id="netinfo">
+    <span id="roomtxt">房间 1 �?/span>
+    <span id="pingtxt">ping --</span>
+    <span id="fps" class="hidden">-- fps</span>
+  </div>
+  <div id="ver">v0.6.3</div>
+</div>
+
+<div id="roster"></div>
+
+<button id="copybtn" title="复制当前地址">🔗</button>
+<button id="mutebtn" title="静音 / 恢复声音 (M)">🔊</button>
+<button id="pausebtn" title="暂停 / 继续 (ESC �?P)">�?/button>
+
+<div id="stick" class="hidden"><i id="stickknob"></i></div>
+
+<div id="bossbar" class="hidden">
+  <div id="bossname">BOSS</div>
+  <div id="bosswrap"><i id="bossfill"></i></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<div id="join" class="overlay">
+  <div class="panel">
+    <h1>MARVEL<br>ROGUE</h1>
+    <p class="sub">肉鸽 · 三选一 · 联机割草</p>
+    <input id="name" maxlength="8" placeholder="起个名字" autocomplete="off">
+    <button id="joinBtn">进入战场</button>
+    <p id="joinRec" class="hint"></p>
+    <p id="joinInfo" class="hint">WASD / 方向键移动，自动攻击　ESC �?P 暂停　M 静音</p>
+  </div>
+</div>
+
+<div id="levelup" class="overlay hidden">
+  <div class="lvbox">
+    <h2 id="lvtitle">LEVEL UP!</h2>
+    <p id="lvsub">选一个强化，然后接着杀</p>
+    <div id="cards"></div>
+    <button id="rerollBtn" class="hidden">刷新卡牌 (2)</button>
+    <button id="nextBtn" class="hidden">进入下一�?/button>
+  </div>
+</div>
+
+<div id="deadnote" class="hidden">你倒了…�?3 秒后自动复活</div>
+
+<div id="pausebox" class="hidden">
+  <div class="pausetxt">暂停�?/div>
+  <div class="pausehint">�?ESC 继续</div>
+  <div id="recbox" class="hidden">
+    <div class="rectitle">我的记录</div>
+    <div id="reclist"></div>
+  </div>
+  <div id="pauseurl" title="点一下复�?>�?/div>
+</div>
+
+<div id="rotatetip" class="hidden">�?横屏玩更顺手</div>
+
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

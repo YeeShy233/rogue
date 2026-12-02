@@ -1,0 +1,11 @@
+﻿import fs from 'fs';
+const s = fs.readFileSync('server.mjs','utf8'), c = fs.readFileSync('public/game.js','utf8');
+const ids = src => [...src.matchAll(/^\s{2}([a-z][\w-]*): \{ name:/gm)].map(m=>m[1]);
+const grab = (name) => { const i = s.indexOf('const '+name+' = {'); const j = s.indexOf('\n};', i); return s.slice(i, j); };
+const w = [...grab('WEAPONS').concat(grab('WEAPONS2')) .matchAll(/^\s+([\w-]+): \{ name/gm)].map(m=>m[1]);
+const k = [...grab('SKILLS').concat(grab('SKILLS2')).matchAll(/^\s+([\w-]+): \{ name/gm)].map(m=>m[1]);
+const wi = c.match(/const WICONS = \{[\s\S]*?\};/)[0];
+const si = c.match(/const SKILL_ICONS = \{[\s\S]*?\};/)[0];
+const has = (blob, id) => new RegExp('\\b'+id+'\\s*:').test(blob);
+console.log('weapons', w.length, 'missing icon:', w.filter(x=>!has(wi,x)).join(',')||'none');
+console.log('skills', k.length, 'missing icon:', k.filter(x=>!has(si,x)).join(',')||'none');

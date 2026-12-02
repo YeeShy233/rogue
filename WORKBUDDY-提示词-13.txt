@@ -1,0 +1,1 @@
+读 D:\DeepSeek Harness\WORKPLACE\1\game\rogue\WORKBUDDY-任务-13.md，按第 0 节无人值守规矩逐项做，一项一节 append 到 tools\WORKBUDDY-报告-13.md，别动 8731 正在跑的服务，验完再报告。开工前先跑 tools\_mk_audit.mjs 和 tools\_mk_fast.mjs 重生成副本。

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0722">
+<title>MARVEL ROGUE · 漫威肉鸽</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+<div id="netbanner" class="hidden"></div>
+
+<div id="hud">
+  <div class="bar-wrap"><div class="bar hp"><i id="hpfill"></i></div><b id="hptext">100 / 100</b></div>
+  <div class="bar-wrap"><div class="bar xp"><i id="xpfill"></i></div><b id="xptext">Lv.1</b></div>
+  <div id="stats">⚡ 12　💰 250　💀 0</div>
+  <div id="attrs"></div>
+  <div id="stagebox">第 1 关　0 / 10</div>
+  <div id="weapons"></div>
+  <div id="skills"></div>
+  <div id="netinfo">
+    <span id="roomtxt">房间 1 人</span>
+    <span id="pingtxt">ping --</span>
+    <span id="fps" class="hidden">-- fps</span>
+  </div>
+  <div id="ver">v0.16.0</div>
+</div>
+
+<div id="roster"></div>
+
+<button id="copybtn" title="复制当前地址">🔗</button>
+<button id="setbtn" title="设置 / 视野 / 音量">⚙</button>
+<button id="pausebtn" title="暂停 / 继续 (ESC 或 P)">⏸</button>
+
+<div id="stick" class="hidden"><i id="stickknob"></i></div>
+
+<div id="bossbar" class="hidden">
+  <div id="bossname">BOSS</div>
+  <div id="bosswrap"><i id="bossfill"></i></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<!-- 登录 / 注册 -->
+<div id="login" class="overlay">
+  <div class="panel">
+    <h1>MARVEL<br>ROGUE</h1>
+    <p class="sub">肉鸽 · 三选一 · 联机割草</p>
+    <div class="tabs">
+      <button id="tabLogin" class="on">登录</button>
+      <button id="tabReg">注册</button>
+    </div>
+    <input id="user" maxlength="16" placeholder="用户名（2~16 位）" autocomplete="off">
+    <input id="pass" type="password" maxlength="32" placeholder="密码（4~32 位）" autocomplete="off">
+    <button id="loginBtn">进入</button>
+    <p id="loginErr" class="hint err"></p>
+    <p class="hint">WASD / 方向键移动　ESC 暂停　M 静音　⚙ 视野</p>
+  </div>
+</div>
+
+<!-- 基地大厅（右侧常驻面板） -->
+<div id="hub" class="hidden">
+  <div class="hubhead">
+    <b id="hubName">玩家</b>
+    <div class="hubline">
+      <span id="hubCores">晶核 0</span>
+      <span id="hubTotal">累计 0</span>
+      <span id="hubBest">最佳 0 关</span>
+    </div>
+  </div>
+  <div id="upgrades"></div>
+  <div class="hubbtns">
+    <button id="btnChar">人物</button>
+    <button id="btnBag">装备库</button>
+  </div>
+  <div class="modelbl">游戏模式</div>
+  <div id="modes"></div>
+  <div class="modelbl">挑战词条（勾 0~3 个，越多分越高）</div>
+  <div id="challenges"></div>
+  <div id="chBest">挑战最高分 · 主线 0 · 一命 0 · 狂潮 0</div>
+  <div id="maprow">
+    <div class="modelbl">选择地图</div>
+    <div id="maps"></div>
+    <div id="mapHint">从 锈铁城郊 · 第 1 关 开始</div>
+  </div>
+  <div class="hubfoot">
+    <div id="modeHint">先选模式</div>
+    <button id="readyBtn" disabled>准备</button>
+  </div>
+</div>
+
+<!-- 本局结束 -->
+<div id="runover" class="overlay hidden">
+  <div class="panel ro">
+    <h2 class="ro-title" id="roTitle">本局结束</h2>
+    <div class="ro-stats">
+      <p id="roStageLine">到达第 1 关</p>
+      <p>击杀 <b id="roKills">0</b>　Boss <b id="roBoss">0</b></p>
+      <p>获得晶核 <b id="roCores">+0</b>　累计 <b id="roTotal">0</b></p>
+      <p>倒地 <b id="roDowns">0</b> 次</p>
+      <p>挑战分 <b id="roScore">0</b></p>
+      <p>本局用时 <b id="roTime">0 分 0 秒</b></p>
+      <p id="roGear">装备库 0/60</p>
+      <p id="roIns">回保 ×0 · 遗失 ×0</p>
+    </div>
+    <button id="roBack">回基地</button>
+    <button id="roAgain" class="alt">再来一局（回基地准备）</button>
+  </div>
+</div>
+
+<!-- 关卡结算面板：左武器槽 / 中上中下三组卡（武器·技能·被动）/ 右技能槽，三组卡共享刷新次数 -->
+<div id="levelup" class="overlay hidden">
+  <div class="lvbox">
+    <h2 id="lvtitle">LEVEL UP!</h2>
+    <p id="lvsub">选一个强化，然后接着杀</p>
+    <div class="lvwrap">
+      <div class="slotcol" id="wslots"></div>
+      <div class="midcol">
+        <div class="gearow" id="gearow"></div>
+        <div class="gearset" id="gearset"></div>
+        <div id="cardrow-w" class="cardrow"></div>
+        <button id="rerollBtn" class="hidden">刷新卡牌 (2)</button>
+        <div id="cardrow-s" class="cardrow"></div>
+        <div id="cardrow-p" class="cardrow"></div>
+      </div>
+      <div class="slotcol" id="sslots"></div>
+      <div class="dropright" id="dropright"></div>
+    </div>
+    <button id="nextBtn" class="hidden">进入下一关</button>
+  </div>
+</div>
+
+<div id="deadnote" class="hidden">倒地 · 观战中 · 队友清掉本关后复活</div>
+
+<!-- 装备库 / 人物 面板（基地） -->
+<div id="gearPanel" class="overlay hidden">
+  <div class="panel gearpanel">
+    <h2>装备</h2>
+    <div class="tabs">
+      <button id="gearTabChar" class="on">人物</button>
+      <button id="gearTabBag">装备库</button>
+    </div>
+    <div id="gearTopline">晶核 0 · 装备 0/60</div>
+    <div id="gearBody"></div>
+    <button id="gearClose" class="alt">关闭</button>
+  </div>
+</div>
+
+<!-- 悬浮提示（全站单例） -->
+<div id="tip" class="hidden"></div>
+
+<!-- 设置面板（视野） -->
+<div id="setbox" class="hidden">
+  <div class="setpanel">
+    <h3>设置</h3>
+    <div class="setrow">
+      <span class="far">远</span>
+      <input type="range" id="zoomslider" min="0.6" max="1.7" step="0.05">
+      <span class="near">近</span>
+      <b id="zoomval">1.15×</b>
+    </div>
+    <div class="setrow">
+      <span class="far">音量</span>
+      <input type="range" id="volslider" min="0" max="100" step="5">
+      <b id="volval">100%</b>
+    </div>
+    <div class="setrow">
+      <span class="far">音效</span>
+      <button id="sfxbtn" class="mini">🔊 开</button>
+      <span class="hint">按 M 也能开关</span>
+    </div>
+    <div class="setbtns">
+      <button id="zoomreset">恢复默认</button>
+      <button id="setclose" class="alt">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="pausebox" class="hidden">
+  <div class="pausetxt">暂停中</div>
+  <div class="pausehint">按 ESC 继续</div>
+  <div id="pauseurl" title="点一下复制">…</div>
+  <button id="quitbtn" class="quit">退出本局（算阵亡）</button>
+</div>
+
+<div id="rotatetip" class="hidden">📱 横屏玩更顺手</div>
+
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

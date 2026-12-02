@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+tools/_sel/node_modules/
+
+# 账号与运行时数据（真实账号，别提交）
+data/
+tools/data/
+tools/logs/
+_prof/
+.workbuddy/
+public/.workbuddy/
+
+# 备份
+tools/_bak/
+
+# 隧道与外部程序
+tools/cpolar/
+tools/cloudflared.exe
+
+# 日志与临时产物
+*.log
+*.tmp
+out/
