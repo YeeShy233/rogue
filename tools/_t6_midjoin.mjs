@@ -10,7 +10,7 @@ await wait(150);
 a.send({ t: 'ready', on: true });
 await wait(300);
 
-// A 边风筝边自动打关，活到第 3 关以上
+// A 保持距离游走并自动推进，存活至第 3 关以上
 let aStage = 1;
 for (let i = 0; i < 800; i++) {
   const ang = (i * 0.3) % (Math.PI * 2);
@@ -23,7 +23,7 @@ for (let i = 0; i < 800; i++) {
 }
 console.log('A 打到第', aStage, '关，此时局中进新人 C');
 
-// C 局中登录进房
+// C 在对局进行中登录进房
 const c = makeBot('C');
 await auth(c, '局中C' + tag, '1234');
 await join(c, 'tkC' + tag);
@@ -38,7 +38,7 @@ console.log('players.size =', a.lastSnap && (a.lastSnap.p || []).length, '(应 2
 console.log('A.ig =', pa && pa.ig, '(应 1，A 仍在打)  A.stage =', pa && pa.st);
 console.log('phase =', a.lastSnap && a.lastSnap.ph, '(应 1，仍在局中)');
 
-// 验证 C 接下来几秒仍不挨打、不动进度
+// 验证 C 随后数秒仍不受击、不影响进度
 let cHpStable = true;
 let cStageStable = true;
 for (let i = 0; i < 40; i++) {

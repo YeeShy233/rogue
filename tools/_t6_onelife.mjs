@@ -11,7 +11,7 @@ a.send({ t: 'ready', on: true });
 await wait(300);
 console.log('started ph =', a.lastSnap && a.lastSnap.ph, 'md =', a.lastSnap && a.lastSnap.md);
 
-// 站着不动等死，看 runover 与倍率
+// 保持静止等待死亡，观察 runover 与倍率
 const ro = await waitRunover(a, 45000);
 console.log('runover =', JSON.stringify(ro));
 const p = me(a);

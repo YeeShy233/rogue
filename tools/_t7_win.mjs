@@ -1,6 +1,6 @@
 import { makeBot, auth, join, wait, me, autoPlay } from './_t7_helpers.mjs';
 
-/* 验收 #2 + #4：主线(标准)从第 1 张图一路打到第 40 关通关。
+/* 验收 #2 + #4：主线（标准）自第 1 张图推进至第 40 关通关。
    - 沿途用探针 bot 触发 broadcastHub，读回通关账号的 maps 解锁进度（10→2 / 20→3 / 30→4）
    - 到 40 关清完 Boss 后 runover 应带 win:1（晶核公式结果 +50，账号 clears+1） */
 const a = makeBot('A');

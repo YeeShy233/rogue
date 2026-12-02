@@ -5,14 +5,14 @@ import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 
 const src = fs.readFileSync('server.mjs', 'utf8');
 
-/* 抓单行 const */
+/* 提取单行 const */
 function grabConst(name) {
   const re = new RegExp('^const ' + name + '\\s*=\\s*.+;?$', 'm');
   const m = src.match(re);
   if (!m) throw new Error('const not found: ' + name);
   return m[0];
 }
-/* 抓函数（按花括号配对，从 function NAME 起） */
+/* 提取函数（按花括号配对，自 function NAME 起） */
 function grabFunc(name) {
   const re = new RegExp('function ' + name + '\\b');
   const idx = src.search(re);
@@ -81,7 +81,7 @@ check('lava 不影响移速/受伤', Math.abs(hazardSpeedMul(0, 0) - 1) < 1e-9 &
 
 console.log('stageDmg(8, st=5)=', stageDmg(8, 5));
 
-// 4. 快照 hz 抽查：8799 起一局，map1 应下发 rubble
+// 4. 快照 hz 抽查：以 8799 起一局，map1 应下发 rubble
 const user = 'testbot';
 const bot = makeBot(user);
 await auth(bot, user, 'pass1234');

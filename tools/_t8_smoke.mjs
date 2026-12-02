@@ -25,7 +25,7 @@ async function main() {
   console.log('快照字段检查（自己）:');
   console.log('  ofw:', Array.isArray(p.ofw), 'ofs:', Array.isArray(p.ofs), 'kl:', JSON.stringify(p.kl), 'kc:', JSON.stringify(p.kc), 'wp:', JSON.stringify(p.wp));
 
-  // 等一关打完（fast 服 stageNeedFor=3，但这里用 8799 标准副本，额度 10）
+  // 等待一关结束（fast 服 stageNeedFor=3，但这里用 8799 标准副本，额度 10）
   // 主动挂机自动攻击，等 clearT 结算
   await waitFor(() => {
     const pp = me(bot);
@@ -43,7 +43,7 @@ async function main() {
     console.log('选了', c.id, '-> wp=', JSON.stringify(p2.wp));
   }
 
-  // 观察是否有怪物掉血（hit 事件）
+  // 观察是否有怪物血量下降（hit 事件）
   const hits = bot.effects.filter(e => e.k === 'hit');
   console.log('hit 事件数:', hits.length, '样本 dmg:', hits.slice(0, 3).map(e => e.dmg));
 

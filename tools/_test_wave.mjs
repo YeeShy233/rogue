@@ -19,7 +19,7 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  /* 前端错误上报：唯一新增的 HTTP 路由，只收 POST，body 超过 4KB 截断 */
+  /* 前端错误上报：唯一新增的 HTTP 路由，仅接受 POST，body 超过 4KB 截断 */
   if (req.method === 'POST' && (req.url || '').split('?')[0] === '/client-log') {
     let body = '';
     let cut = false;
@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
         const d = new Date();
         const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
         fs.appendFileSync(path.join(dir, 'client-' + stamp + '.log'), line);
-      } catch (e) { /* 日志写不进去也不能把服务端带崩 */ }
+      } catch (e) { /* 日志写入失败不得导致服务端崩溃 */ }
       res.writeHead(204, { 'Cache-Control': 'no-store' });
       res.end();
     });
@@ -81,7 +81,7 @@ const d2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy
 const BOSS_STAGE_EVERY = Math.max(1, Number(process.env.BOSS_EVERY) || 10);
 const stageIsBoss = (stage) => stage % BOSS_STAGE_EVERY === 0;
 const stageNeedFor = (stage) => stageIsBoss(stage) ? 1 : Math.min(34, 10 + (stage - 1) * 2);
-const STAGE_SETTLE = 2;          /* 打完最后一怪，等 2 秒再结算 */
+const STAGE_SETTLE = 2;          /* 击杀最后一个怪物后，等待 2 秒再结算 */
 let waveStage = 0, waveLeft = 0; /* 每关固定的出怪额度 */
 
 function makePlayer(id, name) {
@@ -102,7 +102,7 @@ function makePlayer(id, name) {
   };
 }
 
-/* 关卡结算：暂停全场，把攒下的经验一次性兑成升级次数 */
+/* 关卡结算：暂停全场，将累积经验一次性兑换为升级次数 */
 function clearStage(p) {
   if (p.intermission) return;
   p.clearT = 0;
@@ -228,14 +228,14 @@ function avgStage() {
   return n ? s / n : 1;
 }
 
-/* 场上活怪上限：按关卡走，别按服务器活了多久 */
+/* 场上存活怪物上限：按关卡决定，不按服务器运行时长 */
 function monsterTarget() {
   const bossFight = monsters.some(m => !m.dead && m.kind === 'boss');
   if (bossFight) return Math.min(24, 6 + players.size * 3);
   return Math.min(60, 8 + players.size * 4 + Math.round((avgStage() - 1) * 7));
 }
 
-/* 每关固定出怪额度：额度放完就不再补，清干净后等结算 */
+/* 每关固定出怪额度：额度用尽后不再补充，清空后等待结算 */
 function ensureWave() {
   const st = Math.max(1, Math.ceil(avgStage()));
   if (waveStage === st) return;
@@ -250,7 +250,7 @@ function spawnMonster() {
   const r = rnd(520, 640);
   const st = avgStage();
   const roll = Math.random();
-  /* 远程怪（酸液兵）以前刷得太凶，压低概率并限制同屏数量 */
+  /* 远程怪（酸液兵）此前刷新过多，降低概率并限制同屏数量 */
   const spitChance = st >= 2 ? Math.min(0.16, 0.03 + st * 0.012) : 0;
   const bruteChance = Math.min(0.3, 0.02 + st * 0.03);
   let kind = roll < spitChance ? 'spitter' : roll < spitChance + bruteChance ? 'brute' : 'grunt';
@@ -416,7 +416,7 @@ function killMonster(m, p) {
   const n = m.kind === 'brute' ? 4 : m.kind === 'spitter' ? 3 : 2;
   for (let i = 0; i < n; i++) orbs.push({ x: m.x + rnd(-14, 14), y: m.y + rnd(-14, 14), v: 2, id: seq++ });
   if (!stageIsBoss(p.stage)) {
-    /* 多人同关时进度共享：谁打死的都算在还留在这一关的人头上，免得有人卡在 3/10 永远等不到结算 */
+    /* 多人同关时进度共享：击杀计入仍留在本关的玩家，避免有人停留在 3/10 无法结算 */
     for (const pp of players.values()) {
       if (pp.intermission || pp.paused) continue;
       if (pp.stage !== p.stage) continue;
@@ -660,14 +660,14 @@ function fireWeapons(p) {
 function tick() {
   tickN++;
 
-  /* ---- 全场暂停：所有人都卡在结算面板上或按了 ESC，世界不动 ---- */
+  /* ---- 全场暂停：所有玩家处于结算面板或已按 ESC，世界停止 ---- */
   const pArr = [...players.values()];
   if (pArr.length > 0 && pArr.every(p => p.intermission || p.paused)) {
     for (const p of pArr) if (p.flash > 0) p.flash = Math.max(0, p.flash - DT * 4);
     return;
   }
 
-  /* ---- Boss 出场：只跟着还在打它的那一关，人走了/进下一关就撤 ---- */
+  /* ---- Boss 出场：仅跟随仍在挑战它的关卡，玩家离开或进入下一关即撤回 ---- */
   const boss = monsters.find(m => !m.dead && m.kind === 'boss');
   if (boss && ![...players.values()].some(p => p.stage === boss.stage)) boss.dead = true;
   const needBoss = [...players.values()].find(p => !p.intermission && !p.paused && p.alive && stageIsBoss(p.stage));
@@ -753,7 +753,7 @@ function tick() {
       const d = Math.sqrt(bs) || 1;
       const ux = (best.x - m.x) / d, uy = (best.y - m.y) / d;
       if (m.kind === 'spitter') {
-        /* 远程：太远就凑近，太近就退，中间站着吐 */
+        /* 远程：距离过远则接近，过近则后退，中距原地攻击 */
         let mv = 0;
         if (d > 340) mv = 1;
         else if (d < 230) mv = -0.75;
@@ -780,7 +780,7 @@ function tick() {
   }
   monsters = monsters.filter(m => !m.dead);
 
-  /* ---- 经验球：向最近的人漂过去 ---- */
+  /* ---- 经验球：向最近玩家移动 ---- */
   for (const o of orbs) {
     if (o.got) continue;
     let best = null, bs = Infinity;
@@ -798,11 +798,11 @@ function tick() {
   }
   orbs = orbs.filter(o => !o.got && Math.abs(o.x) < WORLD_R * 1.4 && Math.abs(o.y) < WORLD_R * 1.4);
 
-  /* ---- 刷怪：每关固定额度，放完不补 ---- */
+  /* ---- 刷怪：每关固定额度，用尽后不再补充 ---- */
   ensureWave();
   if (waveLeft > 0 && monsters.length < monsterTarget()) { spawnMonster(); waveLeft--; }
 
-  /* 额度放完、场上也清干净了，就算这一关打完：哪怕计数因为漏杀/离场差几刀，也不许卡在 8/10 */
+  /* 额度用尽且场上清空即判定本关结束：即使因漏杀/离场导致计数不足，也不得停留在 8/10 */
   if (waveLeft <= 0 && monsters.length === 0 && !stageIsBoss(waveStage)) {
     for (const p of players.values()) {
       if (p.intermission || p.paused) continue;
@@ -856,11 +856,11 @@ function broadcast() {
       if (ws.readyState === 1) ws.send(msg);
     }
   }
-  /* 没人连的时候也要清，不然 effects 会一直堆着涨内存 */
+  /* 无连接时仍需清理，否则 effects 持续累积导致内存增长 */
   effects = [];
 }
 
-/* 最后一个人走了就把世界清干净，别把上一局的怪和 Boss 留给下个人 */
+/* 最后一名玩家离开后清空世界，避免将上一局的怪物与 Boss 留给后续玩家 */
 function resetWorld() {
   monsters = [];
   mbullets = [];
@@ -896,7 +896,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    /* 延迟探测：只回一个 pong，原样带回时间戳，不碰任何游戏状态。
+    /* 延迟探测：仅返回 pong，原样带回时间戳，不影响任何游戏状态。
        join 之前也允许发（客户端刚连上就能先量一次）。 */
     if (msg.t === 'ping') {
       try { ws.send(JSON.stringify({ t: 'pong', ts: msg.ts })); } catch (e) { /* 连接已断 */ }
@@ -924,7 +924,7 @@ wss.on('connection', (ws) => {
     } else if (msg.t === 'reroll') {
       if (p.up && p.rerolls > 0) {
         const was = p.offers.map(o => o.id).join(',');
-        /* 别刷出来跟上一轮一模一样，抽不到不同的就认了 */
+        /* 避免刷新结果与上一轮完全相同，无法抽到不同卡时接受原结果 */
         for (let i = 0; i < 10; i++) {
           const next = rollOffers(p);
           p.offers = next;

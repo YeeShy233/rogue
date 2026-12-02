@@ -4,13 +4,13 @@ import vm from 'vm';
 
 const src = fs.readFileSync('server.mjs', 'utf8');
 
-/* 抓单行 const */
+/* 提取单行 const */
 function grabConst(name) {
   const m = src.match(new RegExp('^const ' + name + '\\s*=\\s*.+;?$', 'm'));
   if (!m) throw new Error('const not found: ' + name);
   return m[0];
 }
-/* 抓多行对象/数组字面量（以独立成行 };/]; 结尾） */
+/* 提取多行对象/数组字面量（以独立成行 };/]; 结尾） */
 function grabBlock(decl) {
   const lines = src.split('\n');
   let start = -1;
@@ -20,7 +20,7 @@ function grabBlock(decl) {
   for (let i = start; i < lines.length; i++) { out.push(lines[i]); if (/^\s*[}\]];\s*$/.test(lines[i])) break; }
   return out.join('\n');
 }
-/* 抓函数（花括号配对） */
+/* 提取函数（花括号配对） */
 function grabFunc(name) {
   const idx = src.search(new RegExp('function ' + name + '\\b'));
   if (idx < 0) throw new Error('func not found: ' + name);
@@ -69,7 +69,7 @@ const { rollWeaponOffers, applyUpgrade, WEAPONS, EVOLVE } = ctx.__api;
 let ok = true;
 const check = (n, c) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + n); if (!c) ok = false; };
 
-/* 造一个玩家：shield 满级 Lv5，未进化 */
+/* 构造玩家：shield 满级 Lv5，未进化 */
 const mk = () => ({
   id: 'p1', x: 0, y: 0, stage: 6, level: 5, weapons: { shield: 5 }, evolved: {}, skills: {},
   cdShield: 0, cdChain: 0, cdBurst: 0, cdFlame: 0, cdFrost: 0, cdDagger: 0,
@@ -110,7 +110,7 @@ const p2 = mk(); p2.weapons.shield = 3;
 applyUpgrade(p2, 'e:shield');
 check('Lv3 伪造进化被拒(evolved 未写)', !p2.evolved.shield);
 
-// 5. 老六条进化线都还在（任务 10 又追加了 6 条，总数变 12）
+// 5. 原有六条进化线均保留（任务 10 又追加 6 条，总数变为 12）
 check('EVOLVE 老六条齐全', ['shield', 'chain', 'burst', 'flame', 'frost', 'dagger'].every(k => !!EVOLVE[k]));
 check('EVOLVE 总数 12（任务 10 追加 6 条）', Object.keys(EVOLVE).length === 12);
 

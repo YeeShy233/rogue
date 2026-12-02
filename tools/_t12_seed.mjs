@@ -1,4 +1,4 @@
-/* 只播 tools/data（测试副本），不碰根 data/accounts.json */
+/* 仅写入 tools/data（测试副本），不改动根 data/accounts.json */
 import fs from 'fs';
 import crypto from 'crypto';
 const file = 'tools/data/accounts.json';

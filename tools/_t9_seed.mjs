@@ -1,13 +1,13 @@
 import fs from 'fs';
 import crypto from 'crypto';
 
-/* 1. 还原项目根 data/accounts.json（去掉误加的测试账号） */
+/* 1. 还原项目根 data/accounts.json（移除误加的测试账号） */
 const real = JSON.parse(fs.readFileSync('data/accounts.json', 'utf8'));
 for (const k of ['testbot', 'testbot2']) if (real.users[k]) delete real.users[k];
 fs.writeFileSync('data/accounts.json', JSON.stringify(real));
 console.log('cleaned real accounts.json');
 
-/* 2. 给审计/加速服的 tools/data/accounts.json 播种强测试账号 */
+/* 2. 为审计/加速服的 tools/data/accounts.json 播种强测试账号 */
 const file = 'tools/data/accounts.json';
 const acc = JSON.parse(fs.readFileSync(file, 'utf8'));
 for (const name of ['testbot', 'testbot2']) {
@@ -18,7 +18,7 @@ for (const name of ['testbot', 'testbot2']) {
     cores: 999999, totalCores: 0,
     up: { atk: 10, hp: 10, spd: 8, range: 8, crit: 8, cdmg: 6 },
     runs: 0, bestStage: 0, bestKills: 0, maps: 4, clears: 0,
-    /* 任务 11：预置装备（身上 2 件熔岩 + 库里几件，方便测换下/卖/回保） */
+    /* 任务 11：预置装备（身上 2 件熔岩 + 库中若干件，便于测试换下/出售/回保） */
     bag: [
       { uid: 'sg1', gid: 'g_head_frost', q: 'purple' },
       { uid: 'sg2', gid: 'g_chest_wild', q: 'blue' },

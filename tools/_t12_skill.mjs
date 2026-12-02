@@ -140,7 +140,7 @@ ctx.players.set('p1', soloHorn);
 castSkill(soloHorn, 'horn');
 check('horn 单人给自己攻速/移速', soloHorn.hornAtkMul > 0 && soloHorn.hornT > 0);
 
-// 6. 老 6 技能仍可施放（回归）
+// 6. 原 6 技能仍可施放（回归）
 for (const id of Object.keys(SKILLS)) {
   resetWorld();
   const p = mkPlayer({ [id]: 3 });

@@ -1,6 +1,6 @@
 import { makeBot, auth, join, wait, me, waitFor, getEffects } from './_t7_helpers.mjs';
 
-/* 验收 #10：自爆虫(bomber)贴到 70 内停住引信(fu=1)，约 0.6s 后爆炸：掉血 + 橙红 boom + 击杀+1 */
+/* 验收 #10：自爆虫(bomber)进入 70 范围内停止并启动引信(fu=1)，约 0.6s 后爆炸：造成伤害 + 橙红 boom + 击杀 +1 */
 const a = makeBot('A');
 await wait(200);
 await auth(a, '种图七号', '1234');

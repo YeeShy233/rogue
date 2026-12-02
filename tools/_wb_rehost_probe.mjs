@@ -1,4 +1,4 @@
-/* tools/_wb_rehost_probe.mjs —— 验 /healthz + 房主断线重连进度保留（我的验证工具，可删）
+/* tools/_wb_rehost_probe.mjs —— 验证 /healthz 与房主断线重连进度保留（验证工具，可删除）
  * 自己起一个临时 server（:8892），测完杀掉。
  */
 import { spawn } from 'node:child_process';
@@ -36,7 +36,7 @@ function connect(name, token) {
   });
 }
 
-/* 往最近怪走，边走边自动打，攒击杀/推进度 */
+/* 靠近最近怪物并自动攻击，累积击杀与关卡进度 */
 function hunt(ws) {
   ws.on('message', (buf) => {
     let m; try { m = JSON.parse(buf.toString()); } catch { return; }
@@ -68,10 +68,10 @@ async function main() {
     check('/healthz 带 players 数字', typeof hz.players === 'number', 'players=' + hz.players);
     check('/healthz 带 uptime 数字', typeof hz.uptime === 'number', 'uptime=' + hz.uptime);
 
-    // 2) 房主 A 进场，hunt 10 秒攒进度
+    // 2) 房主 A 进场，hunt 10 秒累积进度
     const A = await connect('hostA', 'rehost-token-1');
     hunt(A);
-    await sleep(400);   /* 等第一帧 state 到位再查 hd */
+    await sleep(400);   /* 等待第一帧 state 到达后再查 hd */
     check('A 成为房主（快照里 hd=1）', (() => { const p = A.box.last && A.box.last.p.find(x => x.i === A.box.id); return !!(p && p.hd === 1); })(), 'id=' + A.box.id);
     await sleep(10000);
     const before = (() => { const p = A.box.last && A.box.last.p.find(x => x.i === A.box.id); return p ? { st: p.st, sk: p.sk, k: p.k, lv: p.lv } : null; })();

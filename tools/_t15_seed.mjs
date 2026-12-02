@@ -1,5 +1,5 @@
 /* _t15_seed.mjs - 一次性预置测试账号 t15gear（晶核 + 5 件装备），供 8799 真机验装备四件事用。
-   只写 tools/data/accounts.json（测试档），不碰根 data/。密码 pass1234。 */
+   只写 tools/data/accounts.json（测试档），不影响根 data/。密码 pass1234。 */
 import fs from 'fs';
 import crypto from 'crypto';
 

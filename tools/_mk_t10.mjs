@@ -1,8 +1,8 @@
 /* _mk_t10.mjs - 生成任务 10 专用测试副本 tools/_t10_server.mjs（给 _t10_live.mjs 用）
-   与主文件只差两处，都是为了「短时间把一把武器喂到 Lv5」：
+   与主文件仅两处差异，用于「短时间将单把武器提升至 Lv5」：
    1) stageNeedFor 每关固定 3
    2) 升级所需经验 10 + level*4.5 → 4 + level*1
-   线上 server.mjs 一个字节都不动。跑法：node tools\_mk_t10.mjs */
+   线上 server.mjs 不作任何改动。运行方式：node tools\_mk_t10.mjs */
 import fs from 'fs';
 let s = fs.readFileSync('server.mjs', 'utf8');
 

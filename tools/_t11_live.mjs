@@ -20,7 +20,7 @@ bot.send({ t: 'ready', on: true });
 const started = await waitFor(() => bot.lastSnap && bot.lastSnap.ph === 1, 15000);
 check('进入对局', !!started);
 
-/* 自动推进，直到出现带掉落的清点面板 */
+/* 自动推进，直至出现含掉落的清点面板 */
 let picked = null, swapBack = 0, sawDrop = 0, sawGearFx = 0, rounds = 0;
 const t0 = Date.now();
 while (Date.now() - t0 < 150000) {
@@ -31,7 +31,7 @@ while (Date.now() - t0 < 150000) {
     if (gd.length && !p.gt) {
       sawDrop = Math.max(sawDrop, gd.length);
       if (!picked) {
-        /* 优先挑「该部位已经穿着」的掉落，这样才能测换下往返 */
+        /* 优先选择「该部位已穿着」的掉落，以便测试换下往返 */
         const wornSlots = (p.gr || []).map(g => (g ? g.gid : null));
         const slotOf = (gid) => {
           const m = gid.match(/^g_(head|chest|boots|neck|gloves|relic)_/);
@@ -96,7 +96,7 @@ if (ro) {
   check('runover 带 insuredN/lostN', typeof ro.insuredN === 'number' && typeof ro.lostN === 'number');
 }
 
-/* 基地面板：拉库 */
+/* 基地面板：读取仓库 */
 await wait(600);
 bot.send({ t: 'gear:inv' });
 const inv = await waitFor(() => bot.gearInv, 5000);

@@ -38,19 +38,19 @@ await sleep(600);
 check('A 拿到 welcome 与 id', A.box.id > 0, 'id=' + A.box.id);
 check('收到 state 快照', A.box.states > 0, A.box.states + ' 帧');
 
-/* 人数：快照里的 p 数组就是房间里的人 */
+/* 人数：快照中的 p 数组即房间内的玩家 */
 const pA = A.box.last ? A.box.last.p.length : 0;
 check('两个客户端在线时快照有 2 人', pA === 2, pA + ' 人');
 const names = (A.box.last ? A.box.last.p : []).map((p) => p.n).sort().join(',');
 check('快照里带得出玩家名', names.includes('probeA') && names.includes('probeB'), names);
 
-/* ping/pong：原样回声时间戳，不动任何游戏状态 */
+/* ping/pong：原样回声时间戳，不影响任何游戏状态 */
 const stamp = Date.now() - 12345;
 A.send(JSON.stringify({ t: 'ping', ts: stamp }));
 await sleep(400);
 check('服务端回 pong 且原样带回 ts', A.box.pongs.length > 0 && A.box.pongs[0].ts === stamp, JSON.stringify(A.box.pongs[0]));
 
-/* 还没 join 的连接也能 ping，不报错、不建玩家 */
+/* 未 join 的连接亦可 ping，不报错、不创建玩家 */
 const C = new WS(URL);
 const cBox = { pong: null, welcome: false };
 C.on('message', (b) => { const m = JSON.parse(b.toString()); if (m.t === 'pong') cBox.pong = m; if (m.t === 'welcome') cBox.welcome = true; });

@@ -23,7 +23,7 @@ await waitFor(() => A.lastSnap && A.lastSnap.ph === 1, 15000);
 check('两人进入同一局', !!(A.lastSnap && B.lastSnap && A.lastSnap.ph === 1));
 
 let snapA = null, gdSeen = 0;
-/* 两个 bot 各按自己的牌推进（用别人的 offer id 会被服务端当无效牌，卡在清点不动） */
+/* 两个 bot 各按自身卡牌推进（使用他人 offer id 会被服务端判为无效，停留在清点阶段） */
 function drive(bot) {
   const p = me(bot);
   if (!p || p.im !== 1) return;

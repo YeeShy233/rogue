@@ -1,23 +1,23 @@
-你是无人值守执行器。工程目录 D:\DeepSeek Harness\WORKPLACE\1\game\rogue（Node + WebSocket 联机小游戏，服务端 server.mjs，前端 public\game.js、public\index.html）。当前版本 v0.6.5。本单只做 B1 难度曲线和 B2 卡池两件事，做完写报告收口。
+你是无人值守执行器。工程目录 D:\DeepSeek Harness\WORKPLACE\1\game\rogue（Node + WebSocket 联机小游戏，服务端 server.mjs，前端 public\game.js、public\index.html）。当前版本 v0.6.5。本单仅执行 B1 难度曲线与 B2 卡池两项，完成后编写报告收尾。
 
-【没人看着的规矩】
-- 不弹窗、不提权、不改系统设置、不开机自启，不装依赖。
-- 最小可回滚改动。改完先跑 `node --check server.mjs` 和 `node --check public\game.js`。
-- 改前端中文只用编辑工具，别用 PowerShell 5.1 的 Get-Content/Set-Content（会把中文写花）。
-- 每做完一项，append 一节到 `tools\WORKBUDDY-报告-5.md`：改了哪行、怎么验的、实测数字。
-- 一项卡住超过 25 分钟就跳过，报告里写原因。
-- 线上 8731 正跑着，全程别碰它、别重启它、别往它上面发任何东西。
+【无人值守规则】
+- 不得弹窗、不得提权、不得修改系统设置、不得设置开机自启，不得安装依赖。
+- 采用最小可回滚改动。修改完成后须先执行 `node --check server.mjs` 与 `node --check public\game.js`。
+- 修改前端中文仅使用编辑工具，不得使用 PowerShell 5.1 的 Get-Content/Set-Content（会将中文写坏）。
+- 每完成一项，向 `tools\WORKBUDDY-报告-5.md` 追加一节：改动行号、验证方式、实测数值。
+- 单项阻塞超过 25 分钟即跳过，并在报告中写明原因。
+- 线上 8731 正在运行，全程不得改动、不得重启、不得向其发送任何数据。
 
 【测试服】
 - `$env:PORT='8799'; node tools\_audit_server.mjs`（原样副本）
 - `$env:PORT='8800'; $env:BOSS_EVERY='2'; $env:BOSS_HP_MUL='0.2'; node tools\_fast_server.mjs`（加速服）
-- 开工前先比 SHA256，两份副本和 server.mjs 不一致就整份覆盖同步；改完再同步一次。
-- 所有验证都在 8799 / 8800 上做。
+- 开工前先比对 SHA256，若两份副本与 server.mjs 不一致，须整份覆盖同步；修改完成后再次同步。
+- 全部验证均在 8799 / 8800 上执行。
 
-【设计前提（已定，别再问）】
-- 无尽模式：可以一直打下去，没有通关、没有终点。不加 WIN_STAGE，不加 win/restart 协议，不加通关面板。
-- 关卡数、每关额度、怪血、怪伤都不封顶。
-- 不加记录榜，不写 localStorage，不动手机摇杆参数，不动 TICK_MS、20Hz 快照结构与现有字段名。
+【设计前提（已确定，不再询问）】
+- 无尽模式：可持续进行，无通关、无终点。不新增 WIN_STAGE，不新增 win/restart 协议，不新增通关面板。
+- 关卡数、每关额度、怪血、怪伤均不封顶。
+- 不新增记录榜，不写入 localStorage，不改动手机摇杆参数，不改动 TICK_MS、20Hz 快照结构与现有字段名。
 
 【B1 难度曲线】
 
@@ -25,42 +25,42 @@
 ```js
 hp: kind === 'spitter' ? 34 + st * 9 : kind === 'brute' ? 60 + st * 18 : 24 + st * 8,
 ```
-改成（`st` 是 avgStage()，浮点，取整用 Math.round）：
+改为（`st` 为 avgStage()，浮点，取整使用 Math.round）：
 ```js
 const base = kind === 'spitter' ? 43 : kind === 'brute' ? 78 : 32;
 m.hp = Math.max(base, Math.round(base * Math.pow(1.14, st - 1)));
 ```
-说明：任务单原稿写 base 34/60/24，但那会让第 1 关血量从 32/43/78 掉到 24/34/60，和「前期不变」冲突，所以 base 取现在第 1 关的实测值。别再改回去。
+说明：任务单原稿将 base 写作 34/60/24，但该取值会使第 1 关血量由 32/43/78 降至 24/34/60，与「前期不变」的要求冲突，因此 base 取当前第 1 关的实测值。不得再改回原值。
 
-2) 怪伤，统一走一个函数。在 `hurtPlayer`（server.mjs:451）前面加：
+2) 怪伤，统一由一个函数处理。在 `hurtPlayer`（server.mjs:451）之前添加：
 ```js
 const stageDmg = (base, st, mul = 1) => Math.round((base + (st - 1) * base * 0.07) * mul);
 ```
-（用 `st - 1`，不用 `st`：原式在 st=1 时是 ×1.07，第 1 关会白疼 7%。）
-调用点全部换掉：
+（使用 `st - 1` 而非 `st`：原式在 st=1 时为 ×1.07，会导致第 1 关多受 7% 伤害。）
+全部调用点一并替换：
 - server.mjs:853 近战接触 `hurtPlayer(best, m.kind === 'brute' ? 10 : 5)` → `hurtPlayer(best, stageDmg(m.kind === 'brute' ? 10 : 5, best.stage))`
 - server.mjs:391 Boss 冲锋 `hurtPlayer(best, 18)` → `stageDmg(18, best.stage)`
 - server.mjs:432 Boss 贴身 `hurtPlayer(best, 14)` → `stageDmg(14, best.stage)`
 - server.mjs:417 Boss 弹幕 `dmg: 10` → 生成时 `dmg: stageDmg(10, m.stage)`
-- server.mjs:842 酸液弹 `dmg: 7` → 生成时 `dmg: stageDmg(7, st)`（用当次 avgStage()，存进弹体）
-`hurtPlayer` 签名别改，别在它里面再乘一次，避免叠加。
+- server.mjs:842 酸液弹 `dmg: 7` → 生成时 `dmg: stageDmg(7, st)`（使用当次 avgStage()，存入弹体）
+`hurtPlayer` 签名不得改动，不得在其内部再次相乘，以免叠加。
 
 3) 每关额度，server.mjs:114 不封顶：
 ```js
 const stageNeedFor = (stage) => stageIsBoss(stage) ? 1 : 10 + (stage - 1) * 2;
 ```
 
-4) 移速，`spawnMonster()` server.mjs:332 末了乘一档，基础区间不动：
+4) 移速，`spawnMonster()` server.mjs:332 末尾乘一档，基础区间不变：
 ```js
 const spdMul = Math.min(1.3, 1 + (st - 1) * 0.01);
 ```
-1.3 的顶留着，不然怪比玩家（260）还快。
+上限 1.3 保留，否则怪会快于玩家（260）。
 
-B1 验收：加速服两机器人跑到第 20 关，再往后跑到 25、30 关，记录第 1 / 5 / 6 / 10 / 15 / 20 / 25 / 30 关的：小兵·酸液·蛮兵血量、玩家挨一下实际掉多少血、tick p50 / p99（毫秒）、每 tick 广播字节数、单关耗时。第 1~5 关的数值必须和改之前逐项一致——改之前先在副本上跑一遍基线存进报告，对不上就停下查，别往下做。
+B1 验收：加速服两机器人推进至第 20 关，再继续至 25、30 关，记录第 1 / 5 / 6 / 10 / 15 / 20 / 25 / 30 关的：小兵·酸液·蛮兵血量、玩家受击实际掉血量、tick p50 / p99（毫秒）、每 tick 广播字节数、单关耗时。第 1~5 关的数值须与修改前逐项一致——修改前先在副本上执行一遍基线并存入报告，若不一致须停止排查，不得继续后续步骤。
 
 【B2 卡池】
 
-1) 四张高阶卡，新数组放 `STAT_CARDS` 后面：
+1) 四张高阶卡，新数组置于 `STAT_CARDS` 之后：
 ```js
 const HIGH_CARDS = [
   { id: 'u:dmg2', name: '铁拳', desc: '攻击力 +10', ic: '🥊' },
@@ -70,26 +70,26 @@ const HIGH_CARDS = [
 ];
 ```
 
-2) 暴击改成「率 + 伤」两条线。`rollDmg()`（server.mjs:462）现在是硬编码：
+2) 暴击拆分为「率 + 伤」两条线。`rollDmg()`（server.mjs:462）当前为硬编码：
 ```js
 const crit = Math.random() < p.crit;
 return { dmg: ..., (crit ? 2 : 1) ..., crit };
 ```
-- `makePlayer()`（server.mjs:142）在 `crit: 0.06` 旁边加 `critMul: 2`
-- `rollDmg()` 里 `crit ? 2 : 1` → `crit ? p.critMul : 1`
-- 暴击率上限 0.75 → 1（100%）：`u:crit`（server.mjs:285）和新增的 `u:crit2` 都用 `Math.min(1, …)`
-- 暴击伤害不设上限：`u:cdmg` 就 `p.critMul += 0.5`，一直叠
-- 客户端 game.js:430 已在显示暴击率百分比，不用改；快照字段 `cr` 不动
+- `makePlayer()`（server.mjs:142）在 `crit: 0.06` 旁新增 `critMul: 2`
+- `rollDmg()` 中 `crit ? 2 : 1` → `crit ? p.critMul : 1`
+- 暴击率上限由 0.75 提升至 1（100%）：`u:crit`（server.mjs:285）与新增的 `u:crit2` 均使用 `Math.min(1, …)`
+- 暴击伤害不设上限：`u:cdmg` 为 `p.critMul += 0.5`，可无限叠加
+- 客户端 game.js:430 已显示暴击率百分比，无需修改；快照字段 `cr` 不变
 
 3) 权重，`rollOffers()`（server.mjs:235）：
 ```js
 const highOK = p.stage >= 8;
 const baseW = highOK ? Math.max(0.35, 1 - (p.stage - 8) * 0.05) : 1;
 ```
-- 七张基础卡 `w` 从 1 改成 baseW（只改 STAT_CARDS 那七张，武器权重 1.7 / 1.25 不动）
-- highOK 时把四张高阶卡以 `w: 1` 推进 pool（不进 wpool，「首抽保底武器」那段逻辑别动）
+- 七张基础卡的 `w` 由 1 改为 baseW（仅改 STAT_CARDS 的七张，武器权重 1.7 / 1.25 不变）
+- highOK 时将四张高阶卡以 `w: 1` 推入 pool（不进入 wpool，「首抽保底武器」一段逻辑不得改动）
 
-4) `applyUpgrade`（server.mjs:268）补分支：
+4) `applyUpgrade`（server.mjs:268）补充分支：
 ```js
 case 'u:dmg2': p.dmg += 10; break;
 case 'u:rate2': p.atkSpeed *= 1.25; break;
@@ -97,17 +97,17 @@ case 'u:crit2': p.crit = Math.min(1, p.crit + 0.25); break;
 case 'u:cdmg': p.critMul += 0.5; break;
 ```
 
-B2 验收：只在 `_audit_server.mjs` 副本里加一条 CARD_DEBUG 环境变量控制的临时调试分支，跑完删掉、不留在交付里。
-1. 把玩家 p.stage 设成 10，连调 rollOffers() 30 次：四张高阶卡都出现过，基础卡也还在出现
-2. p.stage 设 5，调 30 次：四张高阶卡一次都不许出现
-3. p.stage 设 20，调 30 次：基础卡比例明显低于高阶卡，贴各 id 出现次数
-4. 连给 5 次 u:crit2，p.crit 停在 1.000；连给 3 次 u:cdmg，p.critMul 从 2 涨到 3.5 且无上限；再打 200 次 rollDmg()，暴击伤害按 p.critMul 倍算（打印 min/mean/max 对照 p.dmg × mul × critMul）
+B2 验收：仅在 `_audit_server.mjs` 副本中增加一条由 CARD_DEBUG 环境变量控制的临时调试分支，执行完毕后删除，不得保留在交付内容中。
+1. 将玩家 p.stage 设为 10，连续调用 rollOffers() 30 次：四张高阶卡均出现过，基础卡亦仍有出现
+2. p.stage 设为 5，调用 30 次：四张高阶卡一次均不得出现
+3. p.stage 设为 20，调用 30 次：基础卡比例明显低于高阶卡，附各 id 出现次数
+4. 连续给予 5 次 u:crit2，p.crit 停在 1.000；连续给予 3 次 u:cdmg，p.critMul 由 2 升至 3.5 且无上限；再执行 200 次 rollDmg()，暴击伤害按 p.critMul 倍计算（打印 min/mean/max，对照 p.dmg × mul × critMul）
 
 【交付】
-- `tools\WORKBUDDY-报告-5.md`：B1、B2 各一节，带全部实测数字和表
+- `tools\WORKBUDDY-报告-5.md`：B1、B2 各一节，附全部实测数值与表格
 - 版本 v0.6.5 → v0.6.6：`public\index.html` 的 `#ver`、`public\game.js` 的 `const VER`
-- 三份服务端（server.mjs、tools\_audit_server.mjs、tools\_fast_server.mjs）SHA256 对齐，报告里写三个哈希
-- 不重启 8731；真机验收交给叶哥哥/叶鲸鲸
+- 三份服务端（server.mjs、tools\_audit_server.mjs、tools\_fast_server.mjs）SHA256 对齐，报告中写明三个哈希
+- 不重启 8731；真机验收交由负责人 / 另一智能体执行
 
-【禁改】基础卡与武器的现有数值、20Hz 快照结构与字段名、TICK_MS、cpolar.yml、新依赖、开机自启；记录榜、localStorage、手机摇杆参数、通关/重开流程，一律不许加。
-做完回一段话：改了什么、验了什么、数字、有没有没做完的。
+【禁改】基础卡与武器的现有数值、20Hz 快照结构与字段名、TICK_MS、cpolar.yml、新依赖、开机自启；记录榜、localStorage、手机摇杆参数、通关/重开流程，一律不得新增。
+完成后回复一段文字：改动内容、验证内容、数值、未完成事项。

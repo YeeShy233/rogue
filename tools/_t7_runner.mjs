@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 
-/* 每个测试起一个干净的 server，测完就杀，避免上一局残留 phase/座位 */
+/* 每个测试启动独立 server，测毕即终止，避免残留上一局的 phase/座位 */
 const test = process.argv[2];
 const port = process.env.PORT || '8799';
 const serverFile = process.env.SERVER_FILE || 'tools/_audit_server.mjs';

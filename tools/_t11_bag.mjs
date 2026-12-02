@@ -1,4 +1,4 @@
-/* _t11_bag.mjs - 验收 12.11 + 12.14：存档补默认 / 带出 / 输全丢 / 库满 / 穿卸卖 / 回保 */
+/* _t11_bag.mjs - 验收 12.11 + 12.14：存档补默认 / 带出 / 失利全丢 / 库满 / 穿卸出售 / 回保 */
 import fs from 'fs';
 import vm from 'vm';
 
@@ -43,7 +43,7 @@ check('loadAccounts 补 bag/worn/gearSeq/insured/claims', ['u.bag = u.bag || []'
 function mkU() { return { cores: 0, totalCores: 0, runs: 0, bestStage: 0, bestKills: 0, clears: 0, bag: [], worn: {}, gearSeq: 0, insured: [], claims: [], maps: 1 }; }
 function mkP(gear) { return { id: 'p1', user: 'u1', inGame: true, stage: 5, bossKills: 1, kills: 20, downs: 0, gear: gear || { head: null, chest: null, boots: null, neck: null, gloves: null, relic: null }, loose: [], gm: { core: 0 } }; }
 
-// 1. 赢了带出
+// 1. 胜利带出
 {
   const u = mkU();
   accounts.users.u1 = u;
@@ -54,7 +54,7 @@ function mkP(gear) { return { id: 'p1', user: 'u1', inGame: true, stage: 5, boss
   check('赢：bag 不重复', new Set(u.bag.map(g => g.uid)).size === u.bag.length);
 }
 
-// 2. 输了全丢（无回保）
+// 2. 失败全部丢失（无回保）
 {
   const u = mkU();
   accounts.users.u1 = u;
@@ -65,7 +65,7 @@ function mkP(gear) { return { id: 'p1', user: 'u1', inGame: true, stage: 5, boss
   check('输：claims 空（没投保）', u.claims.length === 0);
 }
 
-// 3. 库满带不出
+// 3. 库满无法带出
 {
   const u = mkU();
   for (let i = 0; i < 60; i++) u.bag.push({ uid: 'b' + i, gid: 'g_head_frost', q: 'white' });
@@ -92,7 +92,7 @@ function mkP(gear) { return { id: 'p1', user: 'u1', inGame: true, stage: 5, boss
   check('sell：穿身上的被拒', gearSell(u, 'gb').err);
 }
 
-// 5. 回保：勾满 6 件不截断 + 输了进 claims + 到点返还
+// 5. 回保：勾选满 6 件不截断 + 失败进入 claims + 到期返还
 {
   const u = mkU();
   for (const [i, slot] of ['head', 'chest', 'boots', 'neck', 'gloves', 'relic'].entries()) {
@@ -108,16 +108,16 @@ function mkP(gear) { return { id: 'p1', user: 'u1', inGame: true, stage: 5, boss
   check('输：被保的进 claims(6 件)', u.claims.length === 6);
   check('claims readyAt ≈ now+30min', Math.abs(u.claims[0].readyAt - (Date.now() + 30 * 60 * 1000)) < 5000);
 
-  // 未到点不返还
+  // 未到期不返还
   claimInsurance(u);
   check('未到点不返还', u.claims.length === 6 && u.bag.length === 0);
-  // 到点返还
+  // 到期返还
   u.claims.forEach(c => c.readyAt = Date.now() - 1000);
   const back = claimInsurance(u);
   check('到点返还：claims 清空、bag 有 6 件', u.claims.length === 0 && u.bag.length === 6 && back.length === 6);
 }
 
-// 6. 库满时到点不返还
+// 6. 库满时到期不返还
 {
   const u = mkU();
   for (let i = 0; i < 60; i++) u.bag.push({ uid: 'b' + i, gid: 'g_head_frost', q: 'white' });

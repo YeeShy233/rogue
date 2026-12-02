@@ -29,13 +29,13 @@ r4.send({ t: 'auth', mode: 'login', user: name, pass });
 await wait(300);
 console.log('[4] 正确登录 user =', r4.user, 'session?', !!r4.session, 'token =', JSON.stringify(r4.token), 'meta =', JSON.stringify(r4.meta));
 
-// 5. 用 session 自动登录
+// 5. 通过 session 自动登录
 const r5 = makeBot('r5');
 r5.send({ t: 'auth', mode: 'session', session: r4.session });
 await wait(300);
 console.log('[5] session 自动登录 user =', r5.user, 'err =', r5.authErr);
 
-// 6. 同账号两台设备：先登录的用自己的本地 token，后登录的用 lastToken 接管
+// 6. 同账号两台设备：先登录者使用本地 token，后登录者通过 lastToken 接管
 const d1 = makeBot('d1');
 d1.send({ t: 'auth', mode: 'login', user: name, pass });
 await wait(300);

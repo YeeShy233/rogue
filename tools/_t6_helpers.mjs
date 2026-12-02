@@ -40,7 +40,7 @@ export function makeBot(name) {
   return st;
 }
 
-/* 注册（重名就转登录），返回是否成功 */
+/* 注册（重名则转为登录），返回是否成功 */
 export async function auth(bot, user, pass) {
   bot.send({ t: 'auth', mode: 'register', user, pass });
   await wait(250);
@@ -56,12 +56,12 @@ export async function join(bot, token) {
   return bot.id;
 }
 
-/* 拿某个玩家的快照数据 */
+/* 获取指定玩家的快照数据 */
 export function me(bot) {
   return bot.lastSnap && (bot.lastSnap.p || []).find(x => x.i === bot.id);
 }
 
-/* 等玩家进入某种状态；返回最终值或 null（超时） */
+/* 等待玩家进入指定状态；返回最终值或 null（超时） */
 export async function waitFor(fn, timeoutMs = 15000, stepMs = 200) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
@@ -72,7 +72,7 @@ export async function waitFor(fn, timeoutMs = 15000, stepMs = 200) {
   return fn();
 }
 
-/* 等 runover 到达 */
+/* 等待 runover 到达 */
 export async function waitRunover(bot, timeoutMs = 40000) {
   return waitFor(() => bot.runover, timeoutMs, 200);
 }
@@ -81,7 +81,7 @@ export function getEffects(bot, kind) {
   return bot.effects.filter(e => e.k === kind);
 }
 
-/* 自动打关：intermission 时要么选卡、要么点下一关。返回是否发了消息 */
+/* 自动推进关卡：intermission 时选卡或点击下一关。返回是否发送消息 */
 export function autoPlay(bot) {
   const p = bot.lastSnap && (bot.lastSnap.p || []).find(x => x.i === bot.id);
   if (!p || !p.im) return false;

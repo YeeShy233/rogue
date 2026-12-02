@@ -1,4 +1,4 @@
-/* _t11_compat.mjs - 验收 12.13：拿现有 data/accounts.json 的副本跑 loadAccounts()，老账号不崩、晶核不变 */
+/* _t11_compat.mjs - 验收 12.13：以现有 data/accounts.json 的副本运行 loadAccounts()，旧账号不崩溃、晶核不变 */
 import fs from 'fs';
 import vm from 'vm';
 
@@ -35,7 +35,7 @@ function runLoad(raw) {
   return ctx.__api.getAccounts();
 }
 
-/* 1. 老档读入不报错、人数不变、cores/totalCores/up/bestStage/maps/clears 一个不少 */
+/* 1. 旧档读入不报错、人数不变、cores/totalCores/up/bestStage/maps/clears 均完整 */
 let acc = null;
 try { acc = runLoad(realRaw); } catch (e) { console.log('  抛错：' + e.message); }
 check('loadAccounts 读现有档不抛错', !!acc);
@@ -56,7 +56,7 @@ if (acc) {
   check('users 无原型（防 __proto__ 污染）', Object.getPrototypeOf(acc.users) === null || Object.getPrototypeOf(acc.users) === Object.prototype && !!acc.users);
 }
 
-/* 2. 已经带装备字段的档，读进来不许被重置 */
+/* 2. 已含装备字段的存档，读入后不得被重置 */
 const withGear = JSON.parse(realRaw);
 const k1 = Object.keys(withGear.users)[0];
 withGear.users[k1] = Object.assign({}, withGear.users[k1], {
@@ -67,7 +67,7 @@ withGear.users[k1] = Object.assign({}, withGear.users[k1], {
 const acc2 = runLoad(JSON.stringify(withGear));
 check('已有装备字段不被覆盖', acc2 && acc2.users[k1].bag.length === 1 && acc2.users[k1].gearSeq === 7 && acc2.users[k1].claims.length === 1);
 
-/* 3. 文件坏掉 → 当空档，不崩 */
+/* 3. 文件损坏 → 按空档处理，不崩溃 */
 let acc3 = null, threw = false;
 try { acc3 = runLoad('{ this is not json'); } catch (e) { threw = true; }
 check('坏档不抛错、回落到空档', !threw && acc3 && acc3.users && Object.keys(acc3.users).length === 0);

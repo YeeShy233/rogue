@@ -44,8 +44,8 @@ export async function auth(bot, user, pass) {
 }
 
 export async function join(bot, token) {
-  /* 每次用唯一 token：不复用 lastToken 座位，避免上一局残留 phase='playing'。
-     服务端看到「playing 但无在局玩家」会先把房间拉回基地。 */
+  /* 每次使用唯一 token：不复用 lastToken 座位，避免残留上一局的 phase='playing'。
+     服务端遇到「playing 但无在局玩家」时会先将房间重置回基地。 */
   bot.send({ t: 'join', name: bot.user, token: token || ('t7-' + bot.user + '-' + Date.now().toString(36)) });
   await wait(250);
   return bot.id;

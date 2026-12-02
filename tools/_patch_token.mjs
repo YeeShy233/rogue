@@ -8,7 +8,7 @@ function rep(a, b) {
   s = s.replace(a, b);
 }
 
-/* token：同一个浏览器回来还是同一个角色 */
+/* token：同一浏览器重连保持同一角色 */
 rep(
   `  let myName = '';
   let retryN = 0;`,

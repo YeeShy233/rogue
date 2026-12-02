@@ -1,5 +1,5 @@
-/* _t16_pd.mjs - 真机探针（8799 副本）：开局打一阵，挑技能卡让地面圈出来，
-   统计快照 pd 数组里出现过的 kind，确认存活圈真的进了快照 */
+/* _t16_pd.mjs - 真机探针（8799 副本）：开局战斗一段时间，选择技能卡使地面圈生成，
+   统计快照 pd 数组里出现过的 kind，确认存活圈确实进入快照 */
 import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 
 async function main() {

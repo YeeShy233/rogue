@@ -4,7 +4,7 @@ const PORT = process.env.PORT || '8799';
 
 /* 血刃扣血 + 地雷爆炸专项：
    - blood：每次 blood 事件后玩家 hp 应下降（扣 6% 当前血）
-   - mine：mine 施放后，怪踩雷触发 mineboom */
+   - mine：mine 施放后，怪物踩雷触发 mineboom */
 async function main() {
   const bot = makeBot('t8bm');
   await auth(bot, '种图七号', '1234');

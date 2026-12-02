@@ -44,7 +44,7 @@ for (const aura of ['haste', 'ward', 'split']) {
   check('elite[' + aura + '] 血公式复用复利(st=7)=' + expectHp, m.hp === expectHp && m.maxHp === expectHp);
 }
 
-// 分裂：死亡刷 2 只 grunt，nokill 标记
+// 分裂：死亡时生成 2 只 grunt，nokill 标记
 ctx.monsters = [{ id: 1, kind: 'elite', aura: 'split', x: 0, y: 0, dead: true }];
 const before = ctx.monsters.length;
 spawnSplitGrunts({ x: 0, y: 0 });

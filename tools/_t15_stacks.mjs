@@ -48,7 +48,7 @@ const { decorateOffers, STAT_CARDS2, STAT_CARDS } = vm.runInContext(code, ctx);
 let ok = true;
 const check = (n, c, extra) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (extra ? '  ' + extra : '')); if (!c) ok = false; };
 
-/* 1. 叠过两层的玩家：被动卡带 st=2，desc 追加「已叠 2 层」 */
+/* 1. 已叠两层的玩家：被动卡带 st=2，desc 追加「已叠 2 层」 */
 const def = STAT_CARDS.find(x => x.id === 'u:dmg');
 const p = { weapons: {}, skills: {}, cards: { 'u:dmg': 2 } };
 const raw = { id: 'u:dmg', name: def.name, desc: def.desc };
@@ -61,14 +61,14 @@ check('生成的是副本不是静态表对象', c !== raw);
 check('静态表 desc 没被改写', STAT_CARDS.find(x => x.id === 'u:dmg').desc === def.desc);
 check('玩家 cards 层数没被改', p.cards['u:dmg'] === 2);
 
-/* 2. 首次拿：st=0，不加层数文案 */
+/* 2. 首次获取：st=0，不加层数文案 */
 const p2 = { weapons: {}, skills: {}, cards: {} };
 const o2 = { w: [], s: [], p: [{ id: 'u:dmg', name: def.name, desc: def.desc }] };
 decorateOffers(p2, o2);
 check('首次获得 st=0', o2.p[0].st === 0, 'st=' + o2.p[0].st);
 check('首次获得不写已叠', !String(o2.p[0].desc).includes('已叠'));
 
-/* 3. 反复选卡：每次都用干净的静态卡对象喂进去，静态表始终不被写脏 */
+/* 3. 反复选卡：每次传入干净的静态卡对象，静态表始终不被修改 */
 const o3a = { w: [], s: [], p: [{ id: 'u:dmg', name: def.name, desc: def.desc }] };
 const o3b = { w: [], s: [], p: [{ id: 'u:dmg', name: def.name, desc: def.desc }] };
 decorateOffers(p, o3a);
@@ -78,7 +78,7 @@ check('第二次看到第 3 层', o3b.p[0].st === 3 && String(o3b.p[0].desc).inc
 check('静态表 desc 一直没变', STAT_CARDS.find(x => x.id === 'u:dmg').desc === def.desc);
 check('原始卡对象没被改', raw.desc === def.desc);
 
-/* 4. 层数按卡分别记，互不串味 */
+/* 4. 层数按卡分别记录，互不影响 */
 const p4 = { weapons: {}, skills: {}, cards: { 'u:dmg': 2, 'u:armor': 1 } };
 const o4 = { w: [], s: [], p: [
   { id: 'u:dmg', name: 'x', desc: 'a' },

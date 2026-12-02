@@ -123,7 +123,7 @@ check('武器组/技能组不混被动（2000 组）', badGroup === 0);
 check('被动组固定 3 张', badLen === 0);
 check('被动组全是被动卡', badPassive === 0);
 
-// 5. 代价类互斥：拿了 h:allin 后不再出 h:gambler / h:overload
+// 5. 代价类互斥：获得 h:allin 后不再出现 h:gambler / h:overload
 let sawGambler = false, sawOverload = false;
 for (let i = 0; i < 3000; i++) {
   const p = mk(10, { shield: 2 }, {}, { 'h:allin': 1 });

@@ -1,7 +1,7 @@
-/* tools/_b1_measure.mjs —— B1 难度曲线测量（我的临时验证工具，可删）
+/* tools/_b1_measure.mjs —— B1 难度曲线测量（临时验证工具，可删除）
  * 用法：node tools/_b1_measure.mjs <port=8800> <label=run> [maxStage=30]
- * 连 2 个 autopilot 机器人 + 1 个探针，自动清怪/选卡/下一关，跑到 maxStage。
- * 记录目标关卡的小兵(0)/蛮兵(1)/酸液(3)血量、玩家挨打掉血、每 tick 广播字节、单关耗时；
+ * 连接 2 个 autopilot 机器人 + 1 个探针，自动清怪/选卡/下一关，推进至 maxStage。
+ * 记录目标关卡的小兵(0)/蛮兵(1)/酸液(3)血量、玩家受击失血、每 tick 广播字节、单关耗时；
  * 结束时读服务端 /perf 的 tick p50/p99。
  */
 import WS from 'ws';
@@ -52,8 +52,8 @@ async function main() {
   const probe = await connect('probe', 'b1-token-' + LABEL + '-probe');
   const data = {
     hp: {},        // stage -> { grunt: Set, brute: Set, spitter: Set }
-    hits: [],      // 正数 hp 掉落（=一次挨打）
-    bytes: [],     // 每个 state 帧字节
+    hits: [],      // hp 正数掉落（即一次受击）
+    bytes: [],     // 每个 state 帧的字节数
     stageEntry: {}, // stage -> 首次见到的时间戳(ms)
   };
   let prevHp = -1, prevAlive = true, curStage = 0;

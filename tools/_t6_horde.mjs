@@ -38,7 +38,7 @@ for (let i = 0; i < 900; i++) {
   autoPlay(a);
   if (a.runover) { console.log('runover =', JSON.stringify(a.runover)); break; }
   await wait(120);
-  if (p && p.st >= 11) break;   // 到 10 关之后差不多了
+  if (p && p.st >= 11) break;   // 到达第 10 关后基本足够
 }
 console.log('=== 结果 ===');
 console.log('horde 第1关 grunt mh =', gruntHpStage1, '(标准=32，×0.85 应≈27)');

@@ -1,10 +1,10 @@
-/* _t9_cards.mjs - 把 server.mjs 里全部卡面文案打印一遍（id | name | desc） */
+/* _t9_cards.mjs - 将 server.mjs 中全部卡面文案打印（id | name | desc） */
 import fs from 'fs';
 import vm from 'vm';
 
 const src = fs.readFileSync('server.mjs', 'utf8');
 
-/* 每个表都是一行一行写的、以独立成行的 };/]; 结尾，按行抓取最稳 */
+/* 各表均逐行书写、以独立成行的 };/]; 结尾，按行提取最可靠 */
 function grab(decl) {
   const lines = src.split('\n');
   let start = -1;

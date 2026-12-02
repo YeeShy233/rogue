@@ -28,7 +28,7 @@ async function main() {
     bot.send({ t: 'input', dx: Math.cos(ang), dy: Math.sin(ang) });
     const p = me(bot);
     if (p && p.up && p.ofp && p.ofp.length) {
-      /* 技能组第 3 关才解锁：等到第 3 关以后的三选一再验三组 */
+      /* 技能组第 3 关解锁：待第 3 关后的三选一再验证三组 */
       if ((p.st || 1) >= 3) { shot = p; break; }
       const pick = (p.ofw || [])[0] || (p.ofp || [])[0];
       if (pick && pick.id) bot.send({ t: 'upgrade', id: pick.id });
@@ -52,7 +52,7 @@ async function main() {
   check('技能组不含被动卡', !s.some(c => isPassive(c.id)), s.map(c => c.id).join(','));
   check('快照带暴击伤害 cm', typeof shot.cm === 'number' && shot.cm >= 2, 'cm=' + shot.cm);
 
-  /* 选一张，pending 应该减 1 */
+  /* 选一张，pending 应减 1 */
   const before = shot.pd;
   bot.send({ t: 'upgrade', id: g[0].id });
   await wait(700);

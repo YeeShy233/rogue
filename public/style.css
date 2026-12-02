@@ -5,7 +5,7 @@ html, body {
   font-family: 'Arial Black', 'Microsoft YaHei', sans-serif;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-touch-callout: none;      /* iOS 长按不弹选中/复制 */
+  -webkit-touch-callout: none;      /* iOS 长按不触发选中/复制 */
   touch-action: manipulation;       /* 禁双击缩放 */
 }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -286,7 +286,7 @@ html, body {
 .card b { font-size: 17px; letter-spacing: 1px; }
 .card em { font-style: normal; font-size: 12px; opacity: .8; }
 .card em.cost { color: #ff5a5a; opacity: 1; font-weight: 700; display: block; margin-top: 3px; }
-/* 被动卡的叠层角标：这张选下去是第几层 */
+/* 被动卡叠层角标：标识本次选择后的层数 */
 .card .stk {
   position: absolute; top: -10px; right: -10px;
   background: #7cf0ff; color: #0b0b14; border: 3px solid #0b0b14;
@@ -331,7 +331,7 @@ html, body {
 }
 #skills span.cd { opacity: .35; }
 #skills span em { font-style: normal; font-size: 10px; color: #fff; }
-/* 这两行能悬停/长按看说明：#hud 整体 pointer-events:none，只给它们放行 */
+/* 仅这两项支持悬停/长按查看说明：#hud 整体 pointer-events:none，此处单独放行 */
 #weapons, #skills { pointer-events: auto; }
 #weapons .hw, #skills .hw { cursor: help; }
 
@@ -340,7 +340,7 @@ html, body {
   box-shadow: 8px 8px 0 #0b0b14, 0 0 0 4px #ffe94d inset;
 }
 
-/* 进化武器槽：金色描边 + 右上角小星标（不做动画，省电） */
+/* 进化武器槽：金色描边 + 右上角星标（不做动画，以降低开销） */
 .slot.evo {
   position: relative;
   border-color: #d4a017;
@@ -444,7 +444,7 @@ html, body {
   #toast { font-size: 12px; top: 52px; }
 }
 
-/* 刘海屏：viewport-fit=cover 之后别把内容顶到缺口里 */
+/* 刘海屏：启用 viewport-fit=cover 后，内容不得进入横向缺口区域 */
 @supports (padding: env(safe-area-inset-top)) {
   body.touch #hud { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); }
   body.touch #copybtn { right: calc(10px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
@@ -453,7 +453,7 @@ html, body {
   body.touch #pausebtn, body.touch #mutebtn { right: calc(10px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); }
 }
 
-/* 触屏：底部摇杆区不吃点击，只做视觉定位 */
+/* 触屏：底部摇杆区不接收点击，仅用于视觉定位 */
 body.touch #stick { border-color: rgba(255, 233, 77, .38); }
 
 
@@ -643,7 +643,7 @@ body.hub #roster { display: none; }
 }
 .hubbtns button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #0b0b14; }
 
-/* 清点面板装备排 + 套装进度 */
+/* 清点面板装备栏与套装进度 */
 .gearow { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .gslot {
   width: 46px; min-height: 44px; padding: 4px 2px;
@@ -687,9 +687,9 @@ body.hub #roster { display: none; }
 }
 .gcard .gtag.sw { background: #3a2a12; color: #ffcf4d; border-color: #7a5a1e; }
 .gcard .gtag.ins { background: #10321f; color: #5bff9d; border-color: #1e6b3a; }
-/* 点掉落卡：立刻给个回应，等服务器回背包再整栏重绘 */
+/* 点击掉落卡：先给即时反馈，待服务器返回背包数据后整栏重绘 */
 .gcard.pick { transform: scale(.94); border-color: #fff; box-shadow: 0 0 0 2px #fff; opacity: .65; transition: transform .1s, opacity .1s; }
-/* 换上装备后，对应槽位弹一下 */
+/* 装备后对应槽位播放弹跳动画 */
 @keyframes gpop {
   0% { transform: scale(.82); box-shadow: 0 0 0 3px rgba(255,255,255,.95); }
   60% { transform: scale(1.06); box-shadow: 0 0 0 2px rgba(255,255,255,.45); }
@@ -709,7 +709,7 @@ body.hub #roster { display: none; }
 #tip b { color: #ffe94d; }
 #tip .tq { font-size: 11px; opacity: .85; }
 
-/* 装备库 / 人物面板 */
+/* 装备库与人物面板 */
 .gearpanel { width: min(560px, 94vw); }
 .gearpanel h2 { margin: 0 0 10px; font-size: 24px; color: #0b0b14; }
 #gearTopline { font-size: 12px; color: #0b0b14; opacity: .8; margin-bottom: 10px; }

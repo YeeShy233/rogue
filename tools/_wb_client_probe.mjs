@@ -1,5 +1,5 @@
-/* _wb_client_probe.mjs —— 用最小 DOM 桩在 Node 里把 public/game.js 真跑一遍。
- * 不是测试框架，就为了在没人开浏览器的时候验证：
+/* _wb_client_probe.mjs —— 以最小 DOM 桩在 Node 中实际运行一遍 public/game.js。
+ * 非测试框架，仅用于在无浏览器环境下验证：
  *   房间人数 / ping 显示 / 帧率开关 / 静音持久化 / 断线重连退避 / 错误上报 / 摇杆输入
  * 用法：node tools/_wb_client_probe.mjs
  */
@@ -65,7 +65,7 @@ class FakeWS {
   constructor(url) { this.url = url; this.readyState = 0; FakeWS.last = this; }
   send(s) { sent.push(s); }
   close() { this.readyState = 3; if (this.onclose) this.onclose(); }
-  /* 测试侧推门 */
+  /* 测试侧触发入口 */
   _open() { this.readyState = 1; if (this.onopen) this.onopen(); }
   _recv(obj) { if (this.onmessage) this.onmessage({ data: JSON.stringify(obj) }); }
 }
@@ -119,7 +119,7 @@ sandbox.window.SFX = {
 sandbox.globalThis = sandbox;
 
 const code = fs.readFileSync(SRC, 'utf8');
-/* index.html 里这几个元素出生就带 class="hidden"，桩也得先摆成那样 */
+/* index.html 中这些元素初始带 class="hidden"，桩对象需先设为相同状态 */
 ['fps', 'reconnect', 'rotatetip', 'stick'].forEach((id) => get(id).classList.add('hidden'));
 vm.createContext(sandbox);
 try {
@@ -147,7 +147,7 @@ function flushTimers(maxMs = 100000) {
 
 /* ---------------- 进战场 ---------------- */
 frame(2);
-/* ?auto=tester 会在 250ms 后自动 join，这里手动把定时器推进去 */
+/* ?auto=tester 会在 250ms 后自动 join，此处手动推进定时器 */
 flushTimers(250);
 const ws = FakeWS.last;
 check('boot 后建立了 WebSocket 连接', !!ws, ws && ws.url);
@@ -250,7 +250,7 @@ if (TOUCH) {
   check('桌面端没有指针输入时不动', !idle || (idle.dx === 0 && idle.dy === 0), JSON.stringify(idle));
 }
 
-/* ---------------- 200 怪压测（只看会不会炸、actor 复用数组有没有越界） ---------------- */
+/* ---------------- 200 怪压测（关注是否崩溃、actor 复用数组是否越界） ---------------- */
 const many = [];
 for (let i = 0; i < 200; i++) {
   many.push({ i: 1000 + i, x: (i * 37) % 1600, y: (i * 91) % 1600, hp: 30, mh: 30, type: i % 7 === 0 ? 2 : (i % 5 === 0 ? 3 : (i % 3 === 0 ? 1 : 0)), nm: '', f: 0 });

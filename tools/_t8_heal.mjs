@@ -3,7 +3,7 @@ import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 const PORT = process.env.PORT || '8799';
 
 /* 验收 #4 补充：heal（回春）自动施放。
-   种图七号 270 血，站桩挨打到 hp<60%（162）后应触发 heal。 */
+   种图七号 270 血，原地受击至 hp<60%（162）后应触发 heal。 */
 async function main() {
   const bot = makeBot('t8heal');
   await auth(bot, '种图七号', '1234');
@@ -42,7 +42,7 @@ async function main() {
     }
     bot.effects.length = 0;
 
-    if (haveHeal && (p.kl || {}).heal > 0 && sawHealEvent > 0) break;  // 已触发，收工
+    if (haveHeal && (p.kl || {}).heal > 0 && sawHealEvent > 0) break;  // 已触发，结束
 
     await wait(100);
   }

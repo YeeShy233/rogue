@@ -24,7 +24,7 @@ await sleep(2000);
 const a0 = me(A), b0 = me(B);
 console.log(`start: A id=${A.id} hd=${a0.hd} exp=${a0.e} lv=${a0.lv} | B id=${B.id} hd=${b0.hd} exp=${b0.e}`);
 
-/* 让两边都攒点进度，然后房主退出 */
+/* 令双方累积一定进度，随后房主退出 */
 await sleep(6000);
 A.ws.close();
 await sleep(1500);

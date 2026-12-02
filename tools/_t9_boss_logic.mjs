@@ -54,7 +54,7 @@ ctx.mbullets = [];
 fireBossWave({ x: 0, y: 0, stage: 6 }, 0, 4, 0.11);
 check('fireBossWave(4发+0.11偏移) 弹数=4', ctx.mbullets.length === 4);
 
-// bossTick 里的双波/召唤/狂暴线常量用代码审查（下面只做文本断言，确保关键常量没被改）
+// bossTick 中双波/召唤/狂暴阈值常量以代码审查方式核对：下方仅做文本断言，确认关键常量未被改动
 const has60 = /m\.tier >= 2 \? 0\.6 : 0\.5/.test(src);
 const has85 = /m\.tier >= 2 \? 8\.5 : 11/.test(src);
 const hasWave2 = /m\.cdWave2 = 0\.45/.test(src);

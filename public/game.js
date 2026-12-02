@@ -80,7 +80,7 @@
 
   let Z = 1.15;
   const Z_MIN = 0.6, Z_MAX = 1.7, Z_DEF_TOUCH = 0.85, Z_DEF_DESK = 1.15;
-  const YS = 0.8;          // y 轴压缩，做出 2.5D 的斜度
+  const YS = 0.8;          // y 轴压缩，形成 2.5D 斜度
   const cam = { x: 0, y: 0 };
 
   let W = 0, H = 0, DPR = 1;
@@ -113,12 +113,12 @@
   let lastHud = 0;
   let panelOpen = false;
   let panelKey = '';
-  let gearSig = '';          // 装备/掉落的状态指纹，只在它变了才局部重绘
-  let lastGear = [];         // 上一次渲染时六格里各穿了什么（用来判断哪个槽弹一下）
+  let gearSig = '';          // 装备/掉落的状态指纹，仅在其变化时局部重绘
+  let lastGear = [];         // 上一次渲染时六格所穿装备（用于判断哪个槽位播放弹跳动画）
   let waiting = false;
 
   const VER = 'v0.16.0';
-  const BASE_TAU = 1 / 16;      // 插值时间常数基准，原来是写死的 16
+  const BASE_TAU = 1 / 16;      // 插值时间常数基准，原为硬编码的 16
   let interpTau = BASE_TAU;
   let pingMs = 0, lastPingAt = 0;
   let showFps = false, fpsFrames = 0, fpsAcc = 0;
@@ -141,7 +141,7 @@
       });
       if (navigator.sendBeacon) navigator.sendBeacon('/client-log', body);
       else fetch('/client-log', { method: 'POST', body: body, keepalive: true }).catch(() => {});
-    } catch (e) { /* 上报本身不能反过来炸掉页面 */ }
+    } catch (e) { /* 上报逻辑本身不得导致页面崩溃 */ }
   }
   window.addEventListener('error', (e) => {
     reportError('error', e.message, (e.filename || '') + ':' + (e.lineno || 0));
@@ -166,7 +166,7 @@
 
   /* ================= 画布 ================= */
   function resize() {
-    /* 高分屏按 1.5 倍画，再高就是拿帧率换像素 */
+    /* 高分屏按 1.5 倍绘制，更高倍率会以帧率换取像素密度 */
     const want = Math.min(1.5, window.devicePixelRatio || 1);
     DPR = want;
     W = window.innerWidth;
@@ -193,7 +193,7 @@
   let myName = '';
   let retryN = 0;
 
-/* 角色凭证：存在 localStorage，断线重连或关掉页面再进来都还是这个角色 */
+/* 角色凭证：存于 localStorage，断线重连或关闭页面后重新进入仍为同一角色 */
 const TOKEN_KEY = 'rogue_token_v1';
 function loadToken() {
   try {
@@ -204,7 +204,7 @@ function loadToken() {
     }
     return t;
   } catch (e) {
-    /* 隐私模式存不了，就这一局临时用 */
+    /* 隐私模式无法存储，仅供本次会话临时使用 */
     return sessionToken || (sessionToken = Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
   }
 }
@@ -247,7 +247,7 @@ function connect() {
       hub = s; renderHub();
       $('hub').classList.toggle('hidden', s.phase !== 'hub');
       document.body.classList.toggle('hub', s.phase === 'hub');
-      if (s.phase !== 'hub') closeGearPanel();   /* 开局了就把装备面板收起来，别盖在局内 */
+      if (s.phase !== 'hub') closeGearPanel();   /* 开局后收起装备面板，避免覆盖局内界面 */
     } else if (s.t === 'runover') {
       runover = s; onRunover(s);
     } else if (s.t === 'meta:err') {
@@ -278,7 +278,7 @@ function onAuthOk(s) {
   authed = true;
   myUser = s.user;
   setSession(s.session);
-  if (s.token) setToken(s.token);   /* 换设备：用账号 lastToken 接管同一个角色 */
+  if (s.token) setToken(s.token);   /* 换设备：通过账号 lastToken 接管同一角色 */
   meta = s.meta;
   myName = s.user;
   try { ws.send(JSON.stringify({ t: 'join', name: s.user, token: loadToken() })); } catch (e) {}
@@ -297,7 +297,7 @@ function onAuthErr(s) {
 function onWelcome(s) {
   const back = retryN > 0;
   myId = s.id;
-  if (s.token) setToken(s.token);   /* 服务端第一次进来会发一个 token，存下来，重连/换设备才认得这个角色 */
+  if (s.token) setToken(s.token);   /* 服务端首次进入时下发 token，需保存；重连/换设备时据此识别该角色 */
   world = s.world || 1600;
   joined = true;
   retryN = 0;
@@ -321,8 +321,8 @@ function setLoginErr(msg) {
   if (el) el.textContent = msg || '';
 }
 
-  /* 1s / 2s / 4s / 8s，封顶 8s。重连后还是用原昵称 join。
-     服务端会发新 id，等级清空——这个可以接受。*/
+  /* 1s / 2s / 4s / 8s，上限 8s。重连后仍用原昵称 join。
+     服务端会下发新 id 并清空等级，此行为可接受。*/
   function scheduleReconnect() {
     if (retryTimer) return;
     const wait = Math.min(8000, 1000 * Math.pow(2, retryN));
@@ -335,7 +335,7 @@ function setLoginErr(msg) {
   }
 
   /* ================= 顶部横幅（断线 / 卡住）================= */
-  /* 掉线了就在顶上挂一条，别用居中遮罩挡视野——隧道掉的时候人还在跑图 */
+  /* 掉线时在顶部显示提示条，不使用居中遮罩遮挡视野；隧道断线时玩家仍在跑图 */
   let bannerKind = '';
   let pauseBanner = '';
   const STALL_MS = 10000;
@@ -376,7 +376,7 @@ function setLoginErr(msg) {
   function onPong(s) {
     const rtt = Math.max(0, Date.now() - (Number(s.ts) || 0));
     pingMs = pingMs ? Math.round(pingMs * 0.7 + rtt * 0.3) : rtt;
-    /* 延迟高的时候把插值拉长，快照就不会"啪"地跳一下 */
+    /* 延迟高时延长插值时间，避免快照突跳 */
     interpTau = pingMs > 200
       ? Math.max(0.08, Math.min(0.35, pingMs / 1000 + 0.06))
       : BASE_TAU;
@@ -386,10 +386,10 @@ function setLoginErr(msg) {
 
   function tickPing(now) {
     if (now - lastPingAt < 1000) return;
-    /* 没进战场就先不发，但也不能把节流时间戳吃掉，否则进场后还得再等一秒 */
+    /* 未进入战场时暂不发送，但不得占用节流时间戳，否则进场后需再等待一秒 */
     if (!ws || ws.readyState !== 1 || !joined) return;
     lastPingAt = now;
-    try { ws.send(JSON.stringify({ t: 'ping', ts: Date.now() })); } catch (e) { /* 断了就算了 */ }
+    try { ws.send(JSON.stringify({ t: 'ping', ts: Date.now() })); } catch (e) { /* 断线时忽略 */ }
   }
 
   function upsert(map, id, x, y, extra) {
@@ -404,7 +404,7 @@ function setLoginErr(msg) {
     lastState = s;
     lastStateAt = performance.now();
     hideBanner('stall');
-    /* 图下标变化 + 局内 + 非狂潮 → 进新图 toast（狂潮没有图边界） */
+    /* 图下标变化 + 局内 + 非狂潮 → 进入新图时显示 toast（狂潮没有图边界） */
     const prevMp = stateMp;
     stateMp = s.mp || 1;
     stateMode = s.md || '';
@@ -430,7 +430,7 @@ function setLoginErr(msg) {
       ig: p.ig === 1, stageExp: p.se || 0,
       gr: p.gr || [], gs: p.gs || {}, gd: p.gd || [], gt: p.gt || 0,
       };
-      /* 卡面只在版本号变了的那一帧整块发；其余帧沿用上一份，免得每帧重推文案 */
+      /* 卡面仅在版本号变化的那一帧整块发送；其余帧沿用上一份，避免每帧重复推送文案 */
       if (p.ofv !== undefined) {
         const cur = P.get(p.i);
         if (!cur || cur.offerVer !== p.ofv) {
@@ -465,7 +465,7 @@ function setLoginErr(msg) {
 
     if (s.ef) for (const e of s.ef) onEffect(e);
 
-    /* 有人暂停 → 全世界都停：顶部挂一句；自己暂停时看自己的暂停框，不重复挂 */
+    /* 有人暂停 → 全局暂停：顶部显示提示；自己暂停时显示自己的暂停框，不重复显示 */
     const pauser = [...P.values()].find(p => p.paused && p.id !== myId);
     const pKey = pauser ? pauser.id + ':' + pauser.name : '';
     if (pKey !== pauseBanner) {
@@ -657,12 +657,12 @@ function setLoginErr(msg) {
         fx.push({ type: 'boom', x: e.x, y: e.y, big: false, t: 0, life: 0.42 });
         break;
       case 'turret':
-        /* 双生炮台会一次放两座：只顶掉同 id 的那座，别把另一座也清了 */
+        /* 双生炮台一次放置两座：仅替换同 id 的炮台，不得清除另一座 */
         for (let i = ground.length - 1; i >= 0; i--) if (ground[i].type === 'turret' && ground[i].id === e.id) ground.splice(i, 1);
         ground.push({ type: 'turret', id: e.id, x: e.x, y: e.y, t: 0, life: 8, ang: 0 });
         break;
       case 'turretshoot':
-        /* 两座炮台各瞄各的：按 id 找专属那座 */
+        /* 两座炮台分别瞄准：按 id 查找对应炮台 */
         const tu = ground.find(g => g.type === 'turret' && g.id === e.id) || ground.find(g => g.type === 'turret');
         if (tu) tu.ang = Math.atan2(e.ty - e.y, e.tx - e.x);
         fx.push({ type: 'turretshoot', x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: 0.18 });
@@ -672,7 +672,7 @@ function setLoginErr(msg) {
         fx.push({ type: 'iceshatter', x: e.x, y: e.y, r: e.r || 90, t: 0, life: 0.38 });
         break;
       case 'minefire':
-        /* 连锁爆破留下的火圈：橙红半透明，呼吸靠绘制时的 sin */
+        /* 连锁爆破留下的火圈：橙红半透明，呼吸效果由绘制时的 sin 驱动 */
         ground.push({ type: 'minefire', x: e.x, y: e.y, r: e.r || 90, t: 0, life: e.life || 2 });
         break;
       case 'bloodheal':
@@ -705,7 +705,7 @@ function setLoginErr(msg) {
     const ct = my.clearT || 0;
     let stageText;
     if (stateMode === 'horde') {
-      /* 狂潮没有图边界，照旧「第 N 关」 */
+      /* 狂潮没有图边界，仍显示「第 N 关」 */
       stageText = ct > 0
         ? '第 ' + my.stage + ' 关　已清空　' + ct.toFixed(1) + 's 后结算'
         : my.bossStage
@@ -782,7 +782,7 @@ function setLoginErr(msg) {
   /* ================= 静音与音量（都在设置面板里） ================= */
   function applyMute(on, silent) {
     if (window.SFX) SFX.setMuted(!!on);
-    try { localStorage.setItem(MUTE_KEY, on ? '1' : '0'); } catch (e) { /* 隐私模式就算了 */ }
+    try { localStorage.setItem(MUTE_KEY, on ? '1' : '0'); } catch (e) { /* 隐私模式下忽略 */ }
     const btn = $('sfxbtn');
     if (btn) {
       btn.textContent = on ? '🔇 关' : '🔊 开';
@@ -806,11 +806,11 @@ function setLoginErr(msg) {
     }
   }
 
-  /* 音量：0~100 的滑块，存 localStorage，重启后台还记着 */
+  /* 音量：0~100 的滑块，存 localStorage，重启后仍保留 */
   function applyVolume(pct, silent) {
     const v = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
     if (window.SFX && SFX.setVolume) SFX.setVolume(v / 100);
-    try { localStorage.setItem(VOL_KEY, String(v)); } catch (e) { /* 隐私模式就算了 */ }
+    try { localStorage.setItem(VOL_KEY, String(v)); } catch (e) { /* 隐私模式下忽略 */ }
     const sl = $('volslider'), lb = $('volval');
     if (sl && Number(sl.value) !== v) sl.value = String(v);
     if (lb) lb.textContent = v + '%';
@@ -884,10 +884,10 @@ function setLoginErr(msg) {
 
   function syncLevelUI(my) {
     if (!joined || !my) return;
-    /* 换装之后要局部重绘：不管是「还在选卡」还是选完了在「准备下一关」那一屏，
-       掉落栏都还开着，装备排和掉落栏都得跟着变 */
+    /* 换装后需局部重绘：无论处于「选卡中」还是「准备下一关」界面，
+       掉落栏均保持开启，装备排与掉落栏均需同步更新 */
     if (panelOpen && my.intermission && gearSig !== gearSigOf(my)) refreshGearUI(my);
-    /* 精英击杀会给 mid-level 的 p.up，同样要弹三选一（不要求 intermission） */
+    /* 精英击杀会在 mid-level 下发 p.up，同样需触发三选一（不要求 intermission） */
     if (my.up && hasOffers(my)) {
       const key = offersKey(my);
       if (panelKey !== key) openPanel(my);
@@ -996,7 +996,7 @@ function setLoginErr(msg) {
     $('sslots').innerHTML = '';
   }
 
-  /* 清点面板：装备六格（flash = 这次刚被换上的部位，弹一下） */
+  /* 清点面板：装备六格（flash = 本次刚换上的部位，播放弹跳动画） */
   function renderGearow(my, flash) {
     const el = $('gearow');
     el.innerHTML = '';
@@ -1104,7 +1104,7 @@ function setLoginErr(msg) {
         if (!ws || ws.readyState !== 1) return;
         hideTip();
         card.classList.add('pick');
-        setTimeout(() => card.classList.remove('pick'), 900);   /* 万一服务器拒了，别让它一直灰着 */
+        setTimeout(() => card.classList.remove('pick'), 900);   /* 若服务器拒绝，避免卡片保持灰色状态 */
         ws.send(JSON.stringify({ t: 'gearpick', uid: g.uid }));
       };
       bindTip(card, () => gearTipHtml(g, set ? (cnt[def.set] || 0) : 0));
@@ -1112,7 +1112,7 @@ function setLoginErr(msg) {
     }
   }
 
-  /* 装备/掉落的状态指纹：六格穿了什么 + 掉落栏内容 + 套装计数 */
+  /* 装备/掉落的状态指纹：六格已穿装备 + 掉落栏内容 + 套装计数 */
   function gearSigOf(my) {
     const gr = (my.gr || []).map(g => (g && g.uid ? g.uid : '-')).join(',');
     const gd = (my.gd || []).map(g => g.uid + ':' + (g.q || '') + ':' + (g.src || 'd') + (g.ins ? 'i' : '')).join(',');
@@ -1125,7 +1125,7 @@ function setLoginErr(msg) {
     lastGear = (my.gr || []).map(g => (g && g.gid ? { uid: g.uid, gid: g.gid, q: g.q } : null));
   }
 
-  /* 换装后局部重绘：槽位弹一下、掉落栏刷新，面板本身不重开 */
+  /* 换装后局部重绘：槽位播放弹跳动画、刷新掉落栏，面板本身不重新打开 */
   function refreshGearUI(my) {
     const cur = my.gr || [];
     const flash = [];
@@ -1207,7 +1207,7 @@ function setLoginErr(msg) {
     el.addEventListener('mouseenter', (ev) => showTip(htmlFn(), ev.clientX, ev.clientY));
     el.addEventListener('mousemove', (ev) => { if (!$('tip').classList.contains('hidden')) showTip(htmlFn(), ev.clientX, ev.clientY); });
     el.addEventListener('mouseleave', hideTip);
-    /* 触屏：长按 350ms 看属性，松手/滑动收起 */
+    /* 触屏：长按 350ms 查看属性，松手/滑动收起 */
     let lpT = 0;
     el.addEventListener('touchstart', (ev) => {
       const t = ev.touches[0];
@@ -1219,7 +1219,7 @@ function setLoginErr(msg) {
     el.addEventListener('touchcancel', cancel);
   }
 
-  /* 局内 HUD 的武器/技能行：悬停/长按看当前等级效果（图鉴由服务端 welcome 时下发） */
+  /* 局内 HUD 的武器/技能行：悬停/长按查看当前等级效果（图鉴由服务端 welcome 时下发） */
   function hudItemTipHtml(kind, id) {
     const me = P.get(myId);
     const d = (kind === 'w' ? DEFS.w : DEFS.k)[id];
@@ -1233,7 +1233,7 @@ function setLoginErr(msg) {
     return out.join('');
   }
 
-  /* 用事件委托绑一次即可：HUD 每帧重建 innerHTML 也不会丢监听 */
+  /* 通过事件委托绑定一次即可：HUD 每帧重建 innerHTML 也不会丢失监听 */
   function initHudItemTips() {
     for (const [elId, kind] of [['weapons', 'w'], ['skills', 'k']]) {
       const el = $(elId);
@@ -1248,7 +1248,7 @@ function setLoginErr(msg) {
         if (t && !$('tip').classList.contains('hidden')) showTip(hudItemTipHtml(kind, t.dataset.k), ev.clientX, ev.clientY);
       });
       el.addEventListener('mouseout', (ev) => { if (!hit(ev)) hideTip(); });
-      /* 触屏长按 350ms 看说明 */
+      /* 触屏长按 350ms 查看说明 */
       let lp = 0;
       el.addEventListener('touchstart', (ev) => {
         const t = hit(ev);
@@ -1285,7 +1285,7 @@ function setLoginErr(msg) {
     if (b) b.classList.toggle('on', gearTab === 'bag');
   }
 
-  /* 穿在身上的六件按套计数（服务端 gm/gd 是局内的，这里是基地存档口径） */
+  /* 已穿戴的六件装备按套计数（服务端 gm/gd 为局内数据，此处为基地存档口径） */
   function wornSetCounts(worn) {
     const cnt = {};
     for (const slot of SLOT_ORDER) {
@@ -1307,7 +1307,7 @@ function setLoginErr(msg) {
     syncGearTabs();
     const body = $('gearBody');
     body.innerHTML = '';
-    /* 回保倒计时条：在 tab 内容之上，两个 tab 都能看到 */
+    /* 回保倒计时条：位于 tab 内容之上，两个 tab 均可见 */
     gearClaimEl = null;
     if (claims.length) {
       const line = document.createElement('div');
@@ -1324,7 +1324,7 @@ function setLoginErr(msg) {
     else renderGearBag(body, bag, worn, insured, claims);
   }
 
-  /* 回保倒计时：服务端只给 readyAt 时间戳，这边每秒自己算 */
+  /* 回保倒计时：服务端仅提供 readyAt 时间戳，客户端每秒自行计算 */
   let gearTimer = 0, gearClaimEl = null;
   function claimLineText(claims) {
     let soon = Infinity;
@@ -1341,14 +1341,14 @@ function setLoginErr(msg) {
       const claims = gearInv.claims || [];
       if (!claims.length) { stopGearTimer(); return; }
       if (gearClaimEl) gearClaimEl.textContent = claimLineText(claims);
-      if (Date.now() >= Math.min(...claims.map(c => c.readyAt || 0))) gsend({ t: 'gear:inv' });   /* 到点了重拉一次，把东西取回来 */
+      if (Date.now() >= Math.min(...claims.map(c => c.readyAt || 0))) gsend({ t: 'gear:inv' });   /* 到期后重新请求，取回物品 */
     }, 1000);
   }
   function stopGearTimer() {
     if (gearTimer) { clearInterval(gearTimer); gearTimer = 0; }
   }
 
-  /* 基地人物面板：按「账号升级 + 穿着装备 + 套装档位」算一遍属性（只读展示） */
+  /* 基地人物面板：按「账号升级 + 已穿装备 + 套装档位」计算属性（只读展示） */
   function calcCharStats(worn) {
     const up = (meta && meta.up) || {};
     let dmg = 14 + (up.atk || 0) * 2;
@@ -1378,7 +1378,7 @@ function setLoginErr(msg) {
         else if (k === 'exp') expP += v;
         else if (k === 'core') coreP += v;
       }
-      /* 词条：v 已按品质乘过，这里再乘强化倍率 */
+      /* 词条：v 已按品质乘算，此处再乘强化倍率 */
       for (const a of (w.affix || [])) {
         const v = a.v * (1 + 0.05 * (w.lv || 0));
         if (a.k === 'dmg') dmgP += v;
@@ -1425,7 +1425,7 @@ function setLoginErr(msg) {
 
   function renderGearChar(body, worn, bag, insured, claims) {
     const cnt = wornSetCounts(worn);
-    /* 回保件数（勾几件都行，不封顶） */
+    /* 回保件数（可勾选任意件数，无上限） */
     const insLine = document.createElement('div');
     insLine.className = 'gear-setline';
     insLine.innerHTML = '<b>回保 ' + insured.length + ' 件</b>（穿在身上的共 ' +
@@ -1547,7 +1547,7 @@ function setLoginErr(msg) {
       body.appendChild(line);
       return;
     }
-    /* 筛选条：部位 / 品质（简单小标签） */
+    /* 筛选条：部位 / 品质（简易标签） */
     const bar = document.createElement('div');
     bar.className = 'gfilter';
     const mkBtn = (label, on, fn) => {
@@ -1609,7 +1609,7 @@ function setLoginErr(msg) {
     }
     body.appendChild(grid);
 
-    /* 合成材料区：勾选 0~3 件，齐 3 件可合成 */
+    /* 合成材料区：可选 0~3 件，满 3 件可合成 */
     const fuseBar = document.createElement('div');
     fuseBar.className = 'gear-actions';
     const fText = document.createElement('span');
@@ -1679,7 +1679,7 @@ function setLoginErr(msg) {
     panelKey = 'next';
     $('levelup').classList.remove('hidden');
     clearCards();
-    /* 选完卡这一屏也留着装备排和掉落栏，进下一关前还能换装 */
+    /* 选卡完成后该界面仍保留装备排与掉落栏，进入下一关前仍可换装 */
     renderGearPanels(my);
     $('rerollBtn').classList.add('hidden');
     $('lvtitle').textContent = '第 ' + my.stage + ' 关 通过！';
@@ -1714,7 +1714,7 @@ function setLoginErr(msg) {
   function closePanel() {
     panelOpen = false;
     panelKey = '';
-    hideTip();   /* 面板被整个藏掉时鼠标不会触发 mouseleave，提示会赖在屏幕上 */
+    hideTip();   /* 面板整体隐藏时鼠标不会触发 mouseleave，提示会滞留在屏幕上 */
     $('levelup').classList.add('hidden');
   }
 
@@ -1750,7 +1750,7 @@ function setLoginErr(msg) {
     const knob = $('stickknob');
     if (!stick || !knob) return;
     const R = 46;           // 摇杆最大位置
-    const DEAD = R * 0.15;  // 死区＝半径的15%，手抖不算输入
+    const DEAD = R * 0.15;  // 死区＝半径的15%，轻微抖动不计为输入
     const active = { on: false, id: -1, ox: 0, oy: 0 };
 
     function place(x, y) {
@@ -1760,7 +1760,7 @@ function setLoginErr(msg) {
 
     function onDown(e) {
       if (active.on) return;
-      /* 只在左下方起摇杆，右边留给暂停键和卡片 */
+      /* 摇杆仅在左下方起手，右侧保留给暂停键和卡片 */
       if (e.clientX > window.innerWidth * 0.55) return;
       if (e.clientY < window.innerHeight * 0.4) return;
       const t = e.target;
@@ -1808,7 +1808,7 @@ function setLoginErr(msg) {
     window.addEventListener('blur', onUp);
   }
 
-  /* 竖屏提醒：只在触屏 + 窄 + 竖着的时候出现，不做双指缩放 */
+  /* 竖屏提醒：仅在触屏、窄屏且竖屏状态下显示，不支持双指缩放 */
   function checkOrientation() {
     const tip = $('rotatetip');
     if (!tip) return;
@@ -1817,7 +1817,7 @@ function setLoginErr(msg) {
     tip.classList.toggle('hidden', !(IS_TOUCH && narrow && portrait));
   }
 
-  /* 暂停：先在捕获阶段听，别让页面上任何元素把按键吞掉 */
+  /* 暂停：在捕获阶段监听，避免页面元素拦截按键 */
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' && e.code !== 'KeyP') return;
     if (!joined || panelOpen) return;
@@ -1844,13 +1844,13 @@ function setLoginErr(msg) {
     const me = P.get(myId);
     if (!me) return;
     const on = !me.paused;
-    me.paused = on;                       /* 先本地生效，快照回来会校准 */
+    me.paused = on;                       /* 先本地生效，快照返回后校准 */
     setPauseBox(on);
     if (on) { for (const k in keys) keys[k] = false; showUrl(); }
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'pause', on }));
   }
 
-  /* 老页面缓存里可能没这块 DOM，取不到就算了，别把按键处理整条打断 */
+  /* 旧页面缓存可能缺少该 DOM，取不到时忽略，不得中断按键处理 */
   function setPauseBox(on) {
     const box = document.getElementById('pausebox');
     if (box) box.classList.toggle('hidden', !on);
@@ -1943,16 +1943,16 @@ function setLoginErr(msg) {
     ctx.save();
     if (dead) ctx.globalAlpha = 0.45;
     const bodyH = 52;
-    // 精灵按视野系数 Z 缩放（以脚下为锚点），场景和精灵才会一起变大变小
+    // 精灵按视野系数 Z 缩放（以脚下为锚点），场景与精灵同步缩放
     ctx.translate(sx, sy);
     ctx.scale(Z, Z);
     ctx.translate(-sx, -sy);
     shadowAt(sx, sy, dead ? 30 : 21, dead ? 7 : 9);
     const bodyCol = p.flash > 0.5 ? '#ffffff' : (dead ? '#6b6b80' : col);
-    // 倒地：整个身子绕脚下旋躺，只影响身体/头/眼睛，不影响 isMe 圈等
+    // 倒地：整体绕脚下旋转倾倒，仅影响身体/头/眼睛，不影响 isMe 圈等
     if (dead) { ctx.save(); ctx.translate(sx, sy); ctx.rotate(-1.35); ctx.translate(-sx, -sy); }
 
-    // ==== 平面小人主体：发型/手臂摆动/腿分前后 + 配饰（只改绘制，不碰判定） ====
+    // ==== 平面角色主体：发型/手臂摆动/腿分前后 + 配饰（仅改绘制，不影响判定） ====
     const now = performance.now();
     const moving = (p.vx || p.vy) ? 1 : 0;
     const dir = (p.vx || 0) < 0 ? -1 : 1;          // 面朝方向，只做左右镜像
@@ -2006,7 +2006,7 @@ function setLoginErr(msg) {
     ctx.fillRect(sx - 17 + sw, sy - 15, 6, 6);
     ctx.fillRect(sx + 11 - sw, sy - 15, 6, 6);
 
-    // 头（椭圆，不平顶）
+    // 头（椭圆，顶部非平直）
     ctx.fillStyle = bodyCol;
     ctx.beginPath();
     ctx.ellipse(sx, sy - 58, 13, 12, 0, 0, 7);
@@ -2042,7 +2042,7 @@ function setLoginErr(msg) {
       ctx.closePath();
     } else if (hair === 4) {   // 护目镜（架额头）
       ctx.rect(sx - 12, sy - 68, 24, 7);
-    } else {                   // 呆毛
+    } else {                   // 翘发
       ctx.moveTo(sx, sy - 70);
       ctx.quadraticCurveTo(sx + 8, sy - 81, sx + 3, sy - 85);
       ctx.quadraticCurveTo(sx - 2, sy - 79, sx + 1, sy - 70);
@@ -2081,7 +2081,7 @@ function setLoginErr(msg) {
       ctx.fillStyle = mid;
       ctx.fillRect(sx + 9, sy - 38, 8, 6);
     }
-    if (dead) ctx.restore();   /* 结束躺倒旋转 */
+    if (dead) ctx.restore();   /* 结束倒地旋转 */
 
     if (isMe) {
       ctx.strokeStyle = '#ffe94d';
@@ -2179,7 +2179,7 @@ function setLoginErr(msg) {
     ctx.scale(Z, Z);
     ctx.translate(-sx, -sy);
     if (m.type === 2) {
-      /* 大块头 Boss */
+      /* 大型 Boss */
       const t = performance.now() / 1000;
       const breathe = 1 + Math.sin(t * 2.2) * 0.02;
       shadowAt(sx, sy, 52, 18);
@@ -2313,7 +2313,7 @@ function setLoginErr(msg) {
       ctx.fill();
       ctx.restore();
     } else if (m.type === 1) {
-      /* brute 大块头：宽肩(44)窄髋、头缩进肩、双拳圆角方块、standing 呼吸下压 */
+      /* brute 大型怪：宽肩(44)窄髋、头缩进肩、双拳圆角方块、standing 呼吸下压 */
       const tb = performance.now() / 1000;
       const bob = 1 + Math.sin(tb * 2) * 0.03;
       shadowAt(sx, sy, 28, 11);
@@ -2471,7 +2471,7 @@ function setLoginErr(msg) {
       /* 精英：brute 体型放大 1.15 倍 + 暗金 + 王冠 + 脚下光环圈 + 大血条 */
       const t7 = performance.now() / 1000;
       shadowAt(sx, sy, 32, 12);
-      // 光环圈（脚下，收着画）
+      // 光环圈（脚下，缩小绘制）
       const ar = m.ar || 0;
       const breathe = 0.6 + 0.4 * Math.sin(t7 * 3);
       const auraCol = m.au === 'haste' ? '255,150,40' : m.au === 'ward' ? '80,170,255' : '180,90,255';
@@ -2558,7 +2558,7 @@ function setLoginErr(msg) {
       }
       return;
     } else if (m.type === 8) {
-      /* emberling 焚灵：小火苗精，小圆身 + 上飘火舌 + 单只亮眼 */
+      /* emberling 焚灵：小型火苗形态，小圆身 + 上飘火舌 + 单只亮眼 */
       const t8 = performance.now() / 120;
       const flick = 1 + Math.sin(t8) * 0.12;
       shadowAt(sx, sy, 13, 5);
@@ -2590,7 +2590,7 @@ function setLoginErr(msg) {
       ctx.fill();
       ctx.restore();
     } else if (m.type === 9) {
-      /* sentinel 灰烬哨兵：灰黑柱形 + 顶部单眼炮口，站桩不追人 */
+      /* sentinel 灰烬哨兵：灰黑柱形 + 顶部单眼炮口，原地驻守，不追击 */
       const t9 = performance.now() / 200;
       const spin = Math.sin(t9) * 0.1;
       shadowAt(sx, sy, 20, 9);
@@ -2623,7 +2623,7 @@ function setLoginErr(msg) {
       ctx.stroke();
       ctx.restore();
     } else {
-      /* grunt 小杂兵：矮胖三角身 + 单只大眼 + 头顶短角 + 两只小镰刀臂 */
+      /* grunt 小杂兵：矮宽三角身 + 单只大眼 + 头顶短角 + 两侧小型镰刀臂 */
       shadowAt(sx, sy, 17, 7);
       ctx.fillStyle = white ? '#ffffff' : '#7b2cbf';
       outline(4);
@@ -2671,7 +2671,7 @@ function setLoginErr(msg) {
       const sy = (o.y - cam.y) * Z * YS + H / 2;
       const pulse = 1 + Math.sin(t + o.i) * 0.15;
       const r = 5.5 * pulse;
-      /* 光晕用同心圆代替 shadowBlur，省一次高斯模糊 */
+      /* 光晕用同心圆代替 shadowBlur，节省一次高斯模糊 */
       ctx.fillStyle = 'rgba(25,167,206,.22)';
       ctx.beginPath();
       ctx.arc(sx, sy - 10, r + 6, 0, 7);
@@ -2806,7 +2806,7 @@ function setLoginErr(msg) {
         ctx.lineWidth = 2;
         ctx.stroke();
       } else if (g.type === 'minefire') {
-        /* 连锁爆破的火圈：橙红半透明 + 呼吸（不跟灰烬领域的暗紫混色） */
+        /* 连锁爆破的火圈：橙红半透明 + 呼吸效果（不与灰烬领域的暗紫混色） */
         const br = 0.85 + 0.15 * Math.sin(performance.now() / 110);
         const fade = Math.min(1, Math.max(0, (g.life - g.t) / 0.4));   /* 最后 0.4s 淡出 */
         const rr = g.r * Z * br;
@@ -2831,8 +2831,8 @@ function setLoginErr(msg) {
         ctx.stroke();
       }
     }
-    /* 持续地面圈：毒池 / 地雷火已在 effects 那一层画过，这里只补绽放、余震、灰烬领域三种，
-       免得同一圈叠两层。颜色按 kind 分，最后 0.4s 按剩余秒数淡出 */
+    /* 持续地面圈：毒池 / 地雷火已在 effects 层绘制，此处仅补充绽放、余震、灰烬领域三种，
+       避免同一圈重复叠加。颜色按 kind 区分，最后 0.4s 按剩余秒数淡出 */
     for (const g of pudArr) {
       const col = g.k === 'bloom' ? '150,255,120' : g.k === 'aftershock' ? '255,170,70' : g.k === 'flame' ? '150,70,255' : '';
       if (!col) continue;
@@ -3038,7 +3038,7 @@ function setLoginErr(msg) {
       const sy = (b.y - cam.y) * Z * YS + H / 2;
       const small = b.k === 1;
       const rr = small ? 6 : 9;
-      /* 敌方弹幕统一红色，好认 */
+      /* 敌方弹幕统一为红色，便于辨识 */
       ctx.fillStyle = 'rgba(255,46,99,.25)';
       ctx.beginPath();
       ctx.arc(sx, sy - 18, rr + 6, 0, 7);
@@ -3211,7 +3211,7 @@ function setLoginErr(msg) {
         ctx.arc(sx, sy - 28, r * 0.7, 0, 7);
         ctx.stroke();
       } else if (e.type === 'evolve') {
-        /* 进化：脚下炸一圈金环 + 飘字 */
+        /* 进化：脚下生成一圈金环 + 飘字 */
         const r = 20 + k * 70;
         ctx.strokeStyle = '#ffe94d';
         ctx.lineWidth = 6 * (1 - k);
@@ -3278,7 +3278,7 @@ function setLoginErr(msg) {
           ctx.fill();
         }
       } else if (e.type === 'revivecross') {
-        /* 金色十字：拉人成功 */
+        /* 金色十字：救援成功 */
         const s = 10 + k * 18;
         ctx.strokeStyle = '#ffe94d';
         ctx.lineWidth = 6 * (1 - k);
@@ -3339,7 +3339,7 @@ function setLoginErr(msg) {
         ctx.ellipse(sx, sy - 10, R, R * YS, 0, 0, 7);
         ctx.stroke();
       } else if (e.type === 'gearing') {
-        /* 拾到装备：套装色地面光环 + 三颗上升粒子（颜色取自 GEAR_CN → SET_CN） */
+        /* 拾取装备：套装色地面光环 + 三颗上升粒子（颜色取自 GEAR_CN → SET_CN） */
         const def = GEAR_CN[e.gid];
         const col = (def && SET_CN[def.set]) ? SET_CN[def.set].color : '#ffe94d';
         const R = (26 + k * 34) * Z;
@@ -3362,8 +3362,8 @@ function setLoginErr(msg) {
 
   /* ================= 主循环 ================= */
   function stepEntities(dt) {
-    /* interpTau 平时是 1/16，ping 超过 200ms 会放宽到 0.08~0.35，
-       高延迟下快照不会一跳一跳地修正位置 */
+    /* interpTau 通常为 1/16，ping 超过 200ms 时放宽至 0.08~0.35，
+       避免高延迟下快照位置逐跳修正 */
     const k = 1 - Math.exp(-dt / interpTau);
     for (const e of P.values()) { e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; }
     for (const e of M.values()) { e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; }
@@ -3389,7 +3389,7 @@ function setLoginErr(msg) {
     }
   }
 
-  /* 每帧都给每个单位 new 一个包装对象，200 怪时纯属白给 GC 压力，这里复用 */
+  /* 每帧为每个单位 new 包装对象，200 个怪物时徒增 GC 压力，此处复用 */
   const actorPool = [];
   function collectActors() {
     let n = 0;
@@ -3547,7 +3547,7 @@ function setLoginErr(msg) {
       cam.y += (ty - cam.y) * (1 - Math.exp(-8 * dt));
     }
 
-    /* 帧率：0.5 秒算一次，只有打开显示时才碰 DOM */
+    /* 帧率：每 0.5 秒计算一次，仅在开启显示时访问 DOM */
     fpsFrames++;
     fpsAcc += dt;
     if (fpsAcc >= 0.5) {
@@ -3640,7 +3640,7 @@ function setLoginErr(msg) {
       mbox.appendChild(b);
     }
 
-    /* 挑战词条：房主勾 0~3 个，越多结算分越高；rush 与狂潮互斥 */
+    /* 挑战词条：房主可选 0~3 个，数量越多结算分越高；rush 与狂潮互斥 */
     const chbox = $('challenges');
     if (chbox) {
       chbox.innerHTML = '';
@@ -3669,7 +3669,7 @@ function setLoginErr(msg) {
       chBestEl.textContent = '挑战最高分 · 主线 ' + (b.standard || 0) + ' · 一命 ' + (b.onelife || 0) + ' · 狂潮 ' + (b.horde || 0);
     }
 
-    /* 地图选择：主线/一命能选，决定从哪张图的起始关开打；狂潮固定第 1 关，不给选 */
+    /* 地图选择：主线/一命可选，决定起始地图与关卡；狂潮固定第 1 关，不可选 */
     const maprow = $('maprow');
     const showMaps = !!cur && cur !== 'horde';
     if (maprow) maprow.classList.toggle('hidden', !showMaps);
@@ -3734,7 +3734,7 @@ function setLoginErr(msg) {
     $('roIns').textContent = '已登记回保 ×' + (s.insuredN || 0) + (s.insuredN ? '（30 分钟后返还）' : '') + ' · 遗失 ×' + (s.lostN || 0);
     $('runover').classList.remove('hidden');
     setInputLock(true);
-    gearInv = null;   /* 回基地后重新拉一次装备库 */
+    gearInv = null;   /* 回基地后重新请求装备库 */
   }
 
   /* ================= 视野缩放 ================= */
@@ -3750,7 +3750,7 @@ function setLoginErr(msg) {
   let inputLock = false;
   function setInputLock(on) { inputLock = on; }
 
-  /* 启动时读视野存档；默认值依赖 IS_TOUCH，所以放在 initTouch() 之后调 */
+  /* 启动时读取视野存档；默认值依赖 IS_TOUCH，故在 initTouch() 之后调用 */
   function initZoom() {
     let saved = null;
     try { saved = parseFloat(localStorage.getItem(ZOOM_KEY)); } catch (e) { saved = null; }
@@ -3861,7 +3861,7 @@ function setLoginErr(msg) {
       }
     });
 
-    /* 暂停面板里的「退出本局」：按阵亡处理，一命直接出局，单人就直接结算回基地 */
+    /* 暂停面板中的「退出本局」：按阵亡处理；一命模式直接出局，单人模式直接结算并返回基地 */
     const quitBtn = $('quitbtn');
     if (quitBtn) quitBtn.addEventListener('click', () => {
       $('pausebox').classList.add('hidden');

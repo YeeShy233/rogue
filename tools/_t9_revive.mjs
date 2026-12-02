@@ -26,7 +26,7 @@ async function main() {
   let pa = me(A);
   check('A 倒地(dn=1)', pa && pa.dn === 1);
 
-  // B 走向 A 并保持 70 内，观察 revProg 增长
+  // B 靠近 A 并保持在 70 内，观察 revProg 增长
   let sawProg = 0;
   const t0 = Date.now();
   while (Date.now() - t0 < 6000) {

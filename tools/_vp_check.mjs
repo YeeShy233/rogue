@@ -1,4 +1,4 @@
-// 叶鲸鲸自检：8787 临时服端到端冒烟（注册→登录→基地→选模式→准备→开局快照）
+// 自检：8787 临时服端到端冒烟（注册→登录→基地→选模式→准备→开局快照）
 import WebSocket from 'ws';
 const URL_ = 'ws://127.0.0.1:8787';
 const BASE = 'http://127.0.0.1:8787/';
@@ -65,7 +65,7 @@ log('playing: ph =', st.ph, 'md =', st.md, 'hp =', me.h, '/', me.mh, 'lv =', me.
 if (!(me.h > 0)) fail('开局没血');
 if (me.st !== 1) fail('开局关卡不是 1');
 
-// 打一小会儿，看快照和血量
+// 短时战斗，检查快照与血量
 await new Promise((r) => setTimeout(r, 1500));
 ws.close();
 

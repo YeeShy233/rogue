@@ -14,10 +14,10 @@ a.send({ t: 'ready', on: true });
 await wait(300);
 console.log('started ph =', a.lastSnap && a.lastSnap.ph);
 
-// 站着不动等死，最多 45 秒
+// 保持静止等待死亡，最长 45 秒
 const ro = await waitRunover(a, 45000);
 console.log('runover =', JSON.stringify(ro));
-await wait(600);   // 等结算后的快照广播到位
+await wait(600);   // 等待结算后的快照广播到达
 const p = me(a);
 console.log('after settle: ph =', a.lastSnap && a.lastSnap.ph, 'alive =', p && p.a, 'hp =', p && p.h, 'lvl =', p && p.lv, 'kills =', p && p.k, 'hub.phase =', a.hub && a.hub.phase, 'hub.mode =', a.hub && a.hub.mode);
 a.ws.close();

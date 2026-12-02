@@ -61,7 +61,7 @@ check('mapIdxOf(10)=1', ctx.mapIdxOf(10) === 1);
 check('mapIdxOf(1)=1', ctx.mapIdxOf(1) === 1);
 check('mapIdxOf(51) 上限封 5', ctx.mapIdxOf(51) === 5, ctx.mapIdxOf(51));
 
-/* 2. genHazards：第 5 图出 2 个 ash(r170)，老图行为一行不改 */
+/* 2. genHazards：第 5 图生成 2 个 ash(r170)，旧图行为保持不变 */
 ctx.genHazards(45);
 const h45 = ctx.getHazards();
 check('genHazards(45) 出 2 个 ash', h45.length === 2 && h45.every(h => h.t === 'ash' && h.r === 170), JSON.stringify(h45));

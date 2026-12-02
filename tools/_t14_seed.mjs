@@ -1,7 +1,7 @@
 /* _t14_seed.mjs - 一次性预置测试账号：t14boss（maps=5、超限强化），供 8799 真机验第 5 图用。
-   只写 tools/data/accounts.json（测试档），不碰根 data/。密码 pass1234。
-   注：up 数值故意超过 UI 上限（10），因为 BOSS_EVERY=1 时没有普通怪、无法升级拿卡，
-   得给测试号足够 DPS/血才打得过第 41 关的 Boss —— 这是测试专用加速，不进线上。 */
+   只写 tools/data/accounts.json（测试档），不影响根 data/。密码 pass1234。
+   注：up 数值有意超过 UI 上限（10），因 BOSS_EVERY=1 时无普通怪、无法升级获取卡牌，
+   需为测试号提供足够 DPS/血量才能击败第 41 关 Boss，此为测试专用加速，不进入线上。 */
 import fs from 'fs';
 import crypto from 'crypto';
 

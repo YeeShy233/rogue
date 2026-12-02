@@ -8,14 +8,14 @@ function rep(a, b) {
   s = s.replace(a, b);
 }
 
-/* 座位表：断开后把角色存起来，同一浏览器回来还是原来那个 */
+/* 座位表：断线后保存角色，同一浏览器重连还原原角色 */
 rep(
   `let hostId = null;               /* 房主＝第一个进来的人，关卡进度跟着他走 */`,
   `let hostId = null;               /* 房主＝第一个进来的人，关卡进度跟着他走 */
 const SEAT_TTL = 10 * 60 * 1000; /* 断线后角色留 10 分钟，回来还是原来那个 */
 const seats = new Map();         /* token -> { p, wasHost, at } */`);
 
-/* 新角色记下 token */
+/* 新角色记录 token */
 rep(
   `      const id = seq++;
       const p = makePlayer(id, msg.name);`,
@@ -23,7 +23,7 @@ rep(
       const p = makePlayer(id, msg.name);
       p.token = token;`);
 
-/* join 时先看有没有旧座位 */
+/* join 时优先查找旧座位 */
 rep(
   `    if (msg.t === 'join') {
       if (ws.id && players.has(ws.id)) {`,
@@ -59,7 +59,7 @@ rep(
       }
       if (ws.id && players.has(ws.id)) {`);
 
-/* 断线：把角色放进座位表，别直接扔掉 */
+/* 断线：将角色存入座位表，不直接丢弃 */
 rep(
   `  ws.on('close', () => {
     if (ws.id && players.has(ws.id)) {

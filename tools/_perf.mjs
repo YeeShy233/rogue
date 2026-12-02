@@ -1,8 +1,8 @@
-/* tools/_perf.mjs —— 服务器压测（我的验证工具，可删）
- * 开 N 个机器人去清怪，把怪物密度顶到服务端刷怪上限，跑 30 秒，
+/* tools/_perf.mjs —— 服务器压测（临时验证工具，可删除）
+ * 启动 N 个机器人清怪，使怪物密度达到服务端刷怪上限，运行 30 秒，
  * 测服务端每 tick 实际耗时（服务端 PERF=1 自计时）p50/p99、每秒广播字节、掉帧次数。
  * 用法：node tools/_perf.mjs [bots=8] [seconds=30] [port=8891]
- * 会自己起一个临时 server（测完杀掉），不碰你正在跑的 8731。
+ * 会自行启动临时 server（测完终止），不影响正在运行的 8731。
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +27,7 @@ async function waitServer() {
     try {
       const r = await fetch(`http://127.0.0.1:${PORT}/healthz`);
       if (r.ok) return;
-    } catch { /* 还没起来 */ }
+    } catch { /* 尚未启动 */ }
     await sleep(200);
   }
   throw new Error('临时 server 没起来');
@@ -47,7 +47,7 @@ function connect(name, token) {
   });
 }
 
-/* 自动清怪：结算面板先选卡、再投「进入下一关」，否则推进不了；其余时间追最近怪 */
+/* 自动清怪：结算面板先选卡、再投「进入下一关」，否则无法推进；其余时间追击最近怪物 */
 function autopilot(ws, m) {
   const me = (m.p || []).find((p) => p.i === ws.box.id);
   if (!me) return;
@@ -88,7 +88,7 @@ async function main() {
     const bots = await Promise.all(Array.from({ length: BOTS }, (_, i) => makeBot(i)));
     console.log('机器人就位，开测（跑 ' + SECONDS + ' 秒）…');
 
-    /* 探针：既跟着自动清怪（否则会卡住全员投票），也记录 timing / 字节 / 最大怪数 */
+    /* 探针：随同自动清怪（否则阻塞全员投票），并记录 timing / 字节 / 最大怪物数 */
     const probe = await connect('probe', 'perf-token-probe');
     let lastAt = 0, totalBytes = 0, maxMonsters = 0, dropped = 0;
     const gaps = [];

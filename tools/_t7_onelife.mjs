@@ -1,6 +1,6 @@
 import { makeBot, auth, join, wait, me, autoPlay, waitRunover } from './_t7_helpers.mjs';
 
-/* 验收 #6：一命(onelife)第 40 关封顶，之后不再推进（打到 40 清完 Boss 点下一关 → 结算而非 41） */
+/* 验收 #6：一命(onelife)第 40 关封顶，之后不再推进（推进至 40 关、清完 Boss 后点下一关 → 结算而非 41） */
 const a = makeBot('A');
 await wait(200);
 await auth(a, '一命七号', '1234');

@@ -10,7 +10,7 @@ import fs from 'fs';
   console.log('game.js written', s.length);
 }
 
-// ② index.html：逐处补回被吞的字
+// ② index.html：逐处恢复被吞字符
 {
   let s = fs.readFileSync('public/index.fix.html', 'utf8');
   const fixes = [

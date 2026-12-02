@@ -1,9 +1,9 @@
 /* _uicheck.mjs - 用无头 Edge + CDP 做「点击命中」检查
  *
- * 起因：暂停面板 #pausebox 整层 pointer-events:none，把里面的「退出本局」按钮
- * 一起穿透了，点下去等于点空气。代码看着没错、DOM 也都在，只有真点才知道坏。
- * 这里不登录、不打游戏，只问浏览器一句「这个像素上最上层是谁」——
- * 也就是 document.elementFromPoint(按钮中心)，返回值不是按钮就说明点不到。
+ * 起因：暂停面板 #pausebox 整层 pointer-events:none，其中的「退出本局」按钮
+ * 一并被穿透，点击无效。代码与 DOM 均无明显问题，仅实际点击可暴露此缺陷。
+ * 本脚本不登录、不进入对局，仅向浏览器查询「该像素处最上层元素」——
+ * 也就是 document.elementFromPoint(按钮中心)，返回值不是按钮即表示无法点击。
  *
  * 用法：node tools/_uicheck.mjs [url]
  */
@@ -23,7 +23,7 @@ const VIEWS = [
   { name: 'phone 375x740', w: 375, h: 740, mobile: true },
 ];
 
-/* 在页面里跑：把暂停面板强行显示出来，问每个按钮中心点上最上层是哪个元素 */
+/* 在页面内执行：强制显示暂停面板，查询各按钮中心点最上层元素 */
 const PROBE = `(() => {
   const out = [];
   const box = document.getElementById('pausebox');
@@ -54,7 +54,7 @@ async function cdpTargets() {
       const list = await r.json();
       const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
       if (page) return page;
-    } catch (e) { /* 还没起来 */ }
+    } catch (e) { /* 尚未就绪 */ }
     await sleep(500);
   }
   throw new Error('CDP 端口没起来');
@@ -92,7 +92,7 @@ try {
       width: v.w, height: v.h, deviceScaleFactor: 1, mobile: v.mobile,
     });
     await send('Page.navigate', { url: URL });
-    await sleep(2500);   /* 等 game.js 起来并 connect() */
+    await sleep(2500);   /* 等待 game.js 加载并 connect() */
     const r = await send('Runtime.evaluate', { expression: PROBE, returnByValue: true, awaitPromise: false });
     const val = r.result && r.result.result && r.result.result.value;
     console.log(`\n== ${v.name} ==`);
@@ -113,5 +113,5 @@ try {
   if (ws) ws.close();
   child.kill();
   await sleep(500);
-  try { rmSync(profile, { recursive: true, force: true }); } catch (e) { /* 锁住就留着 */ }
+  try { rmSync(profile, { recursive: true, force: true }); } catch (e) { /* 文件被占用则保留 */ }
 }

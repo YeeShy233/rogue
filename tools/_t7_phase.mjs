@@ -1,7 +1,7 @@
 import { makeBot, auth, join, wait, me, waitFor, getEffects } from './_t7_helpers.mjs';
 
 /* 验收 #11：虚空行者(phase)约每 4 秒短距闪现，落地不与玩家重叠（保留 40 单位间距）。
-   用 phase 特效的落地坐标来量「闪现落点与玩家间距」，避开落地后继续追打的干扰。 */
+   以 phase 特效落地坐标测量「闪现落点与玩家间距」，避开落地后继续追击的干扰。 */
 const a = makeBot('A');
 await wait(200);
 await auth(a, '种图七号', '1234');

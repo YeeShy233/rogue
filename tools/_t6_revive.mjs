@@ -25,7 +25,7 @@ let bSeAtRevive = null;
 let aHpAtDeath = null;
 let bDied = false;
 
-// A 全程站着不动（挨打）；B 从一开始绕圈风筝，活下去负责清关；两人都自动选卡/下一关
+// A 全程保持静止（承受攻击）；B 自始绕圈游走，存活并负责清关；双方均自动选卡/进入下一关
 for (let i = 0; i < 800; i++) {
   const ang = (i * 0.28) % (Math.PI * 2);
   b.send({ t: 'input', dx: Math.cos(ang), dy: Math.sin(ang) });

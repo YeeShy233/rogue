@@ -31,9 +31,9 @@ export function makeBot(name) {
     else if (m.t === 'map:err') { st.mapErr = m.msg; }
     else if (m.t === 'state') {
       st.lastSnap = m;
-      /* hz 也是只在变化时发，缓存最近一份供断言用 */
+      /* hz 同样仅在变化时发送，缓存最近一份供断言使用 */
       if (m.hz) st.hz = m.hz;
-      /* 服务端只在卡面版本变化时整块发 ofw/ofs/ofp，这里按玩家缓存最近一份 */
+      /* 服务端仅在卡面版本变化时整块发送 ofw/ofs/ofp，此处按玩家缓存最近一份 */
       st.offCache = st.offCache || new Map();
       for (const pp of (m.p || [])) {
         if (pp.ofw !== undefined || pp.ofs !== undefined || pp.ofp !== undefined) {
@@ -90,7 +90,7 @@ export function getEffects(bot, kind) {
   return bot.effects.filter(e => e.k === kind);
 }
 
-/* 自动推进：有卡选卡（优先武器），没卡点下一关 */
+/* 自动推进：有卡则选卡（优先武器），无卡则点击下一关 */
 export function autoPlay(bot) {
   const p = me(bot);
   if (!p || !p.im) return false;
@@ -105,7 +105,7 @@ export function autoPlay(bot) {
   return false;
 }
 
-/* 自己快照里的武器/技能等级 */
+/* 本端快照中的武器/技能等级 */
 export function weaponsOf(bot) {
   const p = me(bot);
   return (p && p.wp) || {};
@@ -122,7 +122,7 @@ export function monsterHpMap(bot) {
   return m;
 }
 
-/* 选某张卡（升级），带防重复 */
+/* 选择指定卡牌（升级），带防重复 */
 export async function pickCard(bot, predicate, timeoutMs = 8000) {
   return waitFor(() => {
     const p = me(bot);

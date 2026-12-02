@@ -22,7 +22,7 @@ function hostPlayer() {
   return null;
 }`);
 
-/* 2. 关卡额度按房主的关卡算，换关时清场 */
+/* 2. 关卡额度按房主关卡计算，换关时清场 */
 rep(
 `function ensureWave() {
   const st = Math.max(1, Math.ceil(avgStage()));
@@ -53,7 +53,7 @@ rep(
   p.ready = false;
   p.clearT = 0;`);
 
-/* 5. 换关：所有人都点了才一起走 */
+/* 5. 换关：所有玩家确认后共同进入 */
 rep(
 `function nextStage(p) {
   p.stage++;
@@ -89,7 +89,7 @@ function advanceIfAllReady() {
   for (const p of list) advanceTo(p, Math.max(p.stage + 1, target));
 }`);
 
-/* 6. 击杀进度只认房主 */
+/* 6. 击杀进度仅以房主为准 */
 rep(
 `  if (m.kind === 'boss') {
     effects.push({ k: 'boom', x: m.x, y: m.y, big: true, boss: true });
@@ -141,7 +141,7 @@ rep(
     }
   }`);
 
-/* 7. tick 里按房主关卡刷怪 + 兜底 */
+/* 7. tick 内按房主关卡刷怪并补充缺额 */
 rep(
 `  ensureWave();
   if (waveLeft > 0 && monsters.length < monsterTarget()) { spawnMonster(); waveLeft--; }`,
@@ -167,7 +167,7 @@ rep(
     }
   }`);
 
-/* 8. 新人进来跟着房主进度 */
+/* 8. 新玩家加入后跟随房主进度 */
 rep(
 `      players.set(id, p);
       sockets.set(id, ws);`,
@@ -181,7 +181,7 @@ rep(
         if (hp0.intermission) { p.intermission = true; p.ready = false; p.up = false; p.offers = []; }
       }`);
 
-/* 9. 房主走了换人 */
+/* 9. 房主离开后移交 */
 rep(
 `      players.delete(ws.id);
       sockets.delete(ws.id);`,

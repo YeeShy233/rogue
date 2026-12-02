@@ -11,7 +11,7 @@ await join(b, 'tkB' + tag);
 await wait(300);
 console.log('[0] 初始 hub =', JSON.stringify(a.hub));
 
-// 1. 非房主改模式 → 应被拒（B 是房主吗？A 先入座是房主）
+// 1. 非房主修改模式 → 应被拒绝（A 先入座，为房主）
 b.send({ t: 'mode', mode: 'horde' });
 await wait(300);
 console.log('[1] 非房主(B)改模式后 hub.mode =', a.hub.mode, '(应仍为 null)');
@@ -21,12 +21,12 @@ a.send({ t: 'mode', mode: 'standard' });
 await wait(200);
 console.log('[2] 房主选模式后 mode =', a.hub.mode, 'readyMap =', JSON.stringify(a.hub.readyMap));
 
-// 3. 只有 A 准备 → 不开局
+// 3. 仅 A 准备 → 不开局
 a.send({ t: 'ready', on: true });
 await wait(400);
 console.log('[3] 只有 A 准备 → phase =', a.hub.phase, '(应仍 hub)');
 
-// 4. 房主换模式 → 两人 ready 都清
+// 4. 房主更换模式 → 双方 ready 均清零
 a.send({ t: 'mode', mode: 'standard' });
 await wait(200);
 console.log('[4] 房主换模式后 readyMap =', JSON.stringify(a.hub.readyMap), '(应都是 false)');

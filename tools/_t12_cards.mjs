@@ -1,4 +1,4 @@
-/* _t12_cards.mjs - 验收 9.7：31 张被动卡 id|name|desc 全打一遍，新卡文案无虚词 */
+/* _t12_cards.mjs - 验收 9.7：31 张被动卡 id|name|desc 全部打印，新卡文案无虚词 */
 import fs from 'fs';
 import vm from 'vm';
 
@@ -41,7 +41,7 @@ for (const c of STAT_CARDS2) {
 check('新卡文案无「大幅/巨额/更强」等虚词', bad.length === 0);
 if (bad.length) console.log('  违规:', bad.join(', '));
 
-// 高阶卡 5 张带代价（desc 里含 − 或「扣」「减少」等）
+// 高阶卡 5 张带代价（desc 含 − 或「扣」「减少」等）
 const high = STAT_CARDS2.filter(c => c.type === 'high');
 check('高阶卡 5 张', high.length === 5);
 

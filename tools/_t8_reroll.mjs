@@ -14,7 +14,7 @@ async function main() {
   await wait(200);
   await waitFor(() => bot.lastSnap && bot.lastSnap.ph === 1, 10000);
 
-  // 等第一关结算
+  // 等待第一关结算
   await waitFor(() => { const p = me(bot); return p && p.im === 1 && p.up; }, 60000);
   let p = me(bot);
   const w0 = (p.ofw || []).map(o => o.id).join(',');

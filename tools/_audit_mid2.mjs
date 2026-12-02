@@ -14,7 +14,7 @@ function bot(name, token) {
     st.n = m.p.length;
     const p = m.p.find((x) => x.i === st.id);
     if (p) Object.assign(st, { sk: p.sk, skn: p.skn, im: p.im, st: p.st, hd: p.hd, rdy: p.rdy, up: p.up, of: p.of || [] });
-    // 自动点卡：一有卡就选第一张
+    // 自动选卡：出现卡牌即选第一张
     if (st.up && st.of.length) ws.send(JSON.stringify({ t: 'upgrade', id: st.of[0].id }));
   });
   st.ws = ws;
@@ -40,7 +40,7 @@ c.ready();
 await wait(2000);
 console.log('all ready:', a.st + '/' + a.im, b.st + '/' + b.im, c.st + '/' + c.im, 'players', c.n);
 
-// 再测暂停的人不挡路
+// 再验证暂停玩家不阻塞推进
 if (a.st === 2) {
   for (let i = 0; i < 10; i++) { await wait(2000); if (a.im && b.im && c.im) break; }
   console.log('stage2 done:', a.sk + '/' + a.skn, a.im, b.im, c.im);

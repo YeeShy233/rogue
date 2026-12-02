@@ -44,7 +44,7 @@ const check = (name, ok, detail = '') => { out.push((ok ? 'PASS ' : 'FAIL ') + n
   check('path traversal blocked', trav.code !== 200, String(trav.code));
 }
 
-// 2. 垃圾消息
+// 2. 非法消息
 {
   const ws = await open('fuzz-1', 'fuzzer');
   const raw = [Buffer.from([0xff, 0x00, 0x13, 0x37]), Buffer.from('not json'), Buffer.from('{}'), Buffer.from('{"t":"nope"}'), Buffer.from('{"t":"input","dx":1e9,"dy":-1e9}'), Buffer.from('{"t":"next"}'), Buffer.from('{"t":"join"}')];

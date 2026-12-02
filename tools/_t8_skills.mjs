@@ -3,7 +3,7 @@ import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 const PORT = process.env.PORT || '8799';
 
 /* 技能自动施放观察脚本：
-   - 用「通关七号」强账号快速推进拿技能
+   - 使用「通关七号」强账号快速推进获取技能
    - 验证第 3 关前 ofs 空、第 3 关后有技能卡（#6）
    - 集齐 6 个技能，观察自动施放事件（#4）
    - 槽满后不再出「新技能」卡（#5） */
@@ -49,9 +49,9 @@ async function main() {
       // 优先：没集齐 6 个技能时选新技能；否则选技能升级
       const curSkills = Object.keys(p.kl || {}).length;
       let pick = null;
-      if (curSkills < 6 && sk) pick = sk;                    // 拿新技能
+      if (curSkills < 6 && sk) pick = sk;                    // 获取新技能
       else if (sk) pick = sk;                                 // 升级技能
-      else if (we) pick = we;                                 // 没技能卡就补武器
+      else if (we) pick = we;                                 // 无技能卡则补充武器
       else pick = (p.ofw || []).concat(p.ofs || [])[0];       // 兜底
       if (pick) {
         bot.send({ t: 'upgrade', id: pick.id });
@@ -64,7 +64,7 @@ async function main() {
         continue;
       }
     }
-    // 没卡就进入下一关
+    // 无卡则进入下一关
     if (p.im === 1 && !p.up) { bot.send({ t: 'next' }); await wait(150); continue; }
 
     // 统计技能施放事件

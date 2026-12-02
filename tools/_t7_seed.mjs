@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-/* 给测试账号直接改 maps 解锁数与升级项（跳过正常解锁流程，专用于验收 #3/#8/#9/#10/#11） */
+/* 直接修改测试账号的 maps 解锁数与升级项（跳过正常解锁流程，专用于验收 #3/#8/#9/#10/#11） */
 const file = 'tools/data/accounts.json';
 const name = process.argv[2] || '种图七号';
 const maps = Number(process.env.MAPS || '4');

@@ -20,7 +20,7 @@ async function main() {
   await waitFor(() => A.lastSnap && A.lastSnap.ph === 1, 10000);
   console.log('两人进入局内');
 
-  // 等两人都到结算面板
+  // 等待双方进入结算面板
   await waitFor(() => { const a = me(A), b = me(B); return a && b && a.im === 1 && b.im === 1; }, 90000);
   let a = me(A), b = me(B);
   console.log('A 结算: up=', a.up, 'pending=', a.pd, 'ofw=', JSON.stringify((a.ofw || []).map(o => o.id)));

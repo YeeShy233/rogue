@@ -44,7 +44,7 @@ ws.on('message', (d) => {
   }
 });
 await wait(7000);
-/* 顺便看看连上以后 DOM 里的房间/版本 */
+/* 附带检查连接后 DOM 中的房间/版本信息 */
 send('Runtime.evaluate', {
   expression: "JSON.stringify({ver:document.getElementById('ver')?.textContent, room:document.getElementById('roomtxt')?.textContent, roster:document.getElementById('roster')?.textContent, ping:document.getElementById('pingtxt')?.textContent})",
   returnByValue: true,

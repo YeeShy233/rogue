@@ -1,4 +1,4 @@
-/* _t12_live.mjs - 真机 smoke（8799 副本）：开局跑 45s 自动选卡推进，观察新武器/新技能/新卡能否被抽出、服务不崩、快照正常 */
+/* _t12_live.mjs - 真机 smoke（8799 副本）：开局运行 45s 自动选卡推进，检查新武器/新技能/新卡能否被抽出、服务不崩溃、快照正常 */
 import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 
 const PORT = process.env.PORT || '8799';
@@ -31,7 +31,7 @@ async function main() {
   await startRound(bot);
   const t0 = Date.now();
   while (Date.now() - t0 < 60000) {
-    // 绕圈移动，主动引怪杀
+    // 绕圈移动，主动牵引并击杀怪物
     ang += 0.4;
     bot.send({ t: 'input', dx: Math.cos(ang), dy: Math.sin(ang) });
     const p = me(bot);

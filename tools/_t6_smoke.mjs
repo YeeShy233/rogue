@@ -36,7 +36,7 @@ a.send({ t: 'join', name: a.state.user, token: a.state.token || 'tk-A' });
 await wait(300);
 console.log('2 join -> id=', a.state.id, 'meta=', JSON.stringify(a.state.meta));
 
-// 3. 应该收到 hub (phase=hub)
+// 3. 应收到 hub (phase=hub)
 console.log('3 hub ->', JSON.stringify(a.state.hub));
 
 // 4. 单人：选模式 standard
@@ -49,7 +49,7 @@ a.send({ t: 'ready', on: true });
 await wait(400);
 console.log('5 after ready -> phase=', a.state.hub && a.state.hub.phase, 'snap.ph=', a.state.lastSnap && a.state.lastSnap.ph, 'snap.md=', a.state.lastSnap && a.state.lastSnap.md);
 
-// 6. 观察几秒，看是否刷怪（inGame 玩家）
+// 6. 观察数秒，确认是否刷怪（inGame 玩家）
 for (let i = 0; i < 4; i++) {
   await wait(1000);
   const s = a.state.lastSnap;

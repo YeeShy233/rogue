@@ -4,7 +4,7 @@ const PORT = process.env.PORT || '8799';
 
 /* 种图七号（34 攻 / 376 射程 / 270 血）实测 12 把武器：
    - 专属事件（施放证据）
-   - hit 事件（怪物掉血，读 dmg）
+   - hit 事件（怪物血量下降，读 dmg）
    - 怪物 hp 下降中间帧（读 m[].h）
    - projectile kind：3=冰锥 4=回旋镖 5=血刃 0=盾 2=飞刀 */
 const ALL = ['shield', 'chain', 'burst', 'flame', 'frost', 'dagger', 'ice', 'boom', 'orbit', 'mine', 'blood', 'turret'];

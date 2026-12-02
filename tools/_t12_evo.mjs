@@ -70,7 +70,7 @@ const mk = (weapons) => ({
   dmg: 14, range: 280, crit: 0.06, critMul: 2, atkSpeed: 2.1, maxHp: 120, hp: 120,
 });
 
-// 1. EVOLVE_B 六条都定义；老 EVOLVE 六条仍在（任务 10 之后 EVOLVE 共 12 条，B 仍只有 6 条）
+// 1. EVOLVE_B 六条均已定义；旧 EVOLVE 六条仍存在（任务 10 后 EVOLVE 共 12 条，B 仍为 6 条）
 check('EVOLVE_B 含 6 条', Object.keys(EVOLVE_B).length === 6);
 check('老 EVOLVE 六条仍在', ['shield', 'chain', 'burst', 'flame', 'frost', 'dagger'].every(k => !!EVOLVE[k]));
 check('EVOLVE_B 键全部在 EVOLVE 里（A/B 成对）', Object.keys(EVOLVE_B).every(k => !!EVOLVE[k]));

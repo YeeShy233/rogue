@@ -18,7 +18,7 @@ ws.on('message', (d) => {
   if (!st.im) st.readySent = 0;
 });
 
-// 慢慢绕圈，把怪引过来
+// 缓慢绕圈，牵引怪物
 let t = 0;
 const iv = setInterval(() => {
   t += 0.15;

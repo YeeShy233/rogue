@@ -3,8 +3,8 @@ import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 const PORT = process.env.PORT || '8799';
 
 /* 弱账号（种图七号 270 血）验证 heal / freeze 两个条件性技能的自动施放：
-   - 快速拿 heal / freeze 技能
-   - 站桩挨打触发 heal（hp<60%）与 freeze（近身 ≥5 怪或 Boss 近） */
+   - 快速获取 heal / freeze 技能
+   - 原地受击触发 heal（hp<60%）与 freeze（近身 ≥5 怪或 Boss 接近） */
 async function main() {
   const bot = makeBot('t8healfz');
   const ok = await auth(bot, '种图七号', '1234');
@@ -43,7 +43,7 @@ async function main() {
     }
     bot.effects.length = 0;
 
-    // 拿到 heal 和 freeze 后，站桩挨打（不再移动），触发条件
+    // 获得 heal 与 freeze 后原地受击（不再移动），触发条件
     if (haveHeal && haveFreeze && p.im !== 1) {
       bot.send({ t: 'input', dx: 0, dy: 0 });
     }

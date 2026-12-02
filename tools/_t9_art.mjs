@@ -7,7 +7,7 @@ function countPaths(seg) {
   return (seg.match(/ctx\.beginPath\(\)/g) || []).length;
 }
 
-/* 抓函数体范围 */
+/* 提取函数体范围 */
 function funcRange(name) {
   const idx = src.search(new RegExp('function ' + name + '\\b'));
   if (idx < 0) throw new Error('func not found ' + name);

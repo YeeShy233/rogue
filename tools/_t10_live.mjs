@@ -1,6 +1,6 @@
-/* _t10_live.mjs - 真机（8801 专用加速副本）：把一把新武器喂到 Lv5 再吃进化卡，
-   断言快照 ev 带上了该武器的 1，且全程没出现过 B 分支卡 e:<wid>:b
-   跑法：node tools\_mk_t10.mjs → PORT=8801 DATA_DIR=tools/data node tools\_t10_server.mjs（后台）
+/* _t10_live.mjs - 真机（8801 专用加速副本）：将一把新武器升至 Lv5 再选进化卡，
+   断言快照 ev 含该武器的 1，且全程未出现 B 分支卡 e:<wid>:b
+   运行方式：node tools\_mk_t10.mjs → PORT=8801 DATA_DIR=tools/data node tools\_t10_server.mjs（后台）
         再 PORT=8801 node tools\_t10_live.mjs（helpers 在 import 时读 PORT） */
 import { makeBot, auth, join, me, waitFor, wait, PORT } from './_t8_helpers.mjs';
 
@@ -32,9 +32,9 @@ async function main() {
   const t0 = Date.now();
   let drift = 0;
   while (Date.now() - t0 < 300000 && !evoPicked) {
-    /* 躲怪：朝最近那只的反方向跑，活得久才升得快 */
+    /* 躲避：朝最近怪物的反方向移动，存活越久升级越快 */
     const snap = bot.lastSnap;
-    /* 死在半路会被踢回基地：重新 ready 再开一局，不然会一直干等 */
+    /* 中途死亡会被移回基地：重新 ready 再开一局，否则将一直等待 */
     if (snap && snap.ph === 0) {
       target = '';
       bot.send({ t: 'mode', mode: 'standard' });
@@ -62,7 +62,7 @@ async function main() {
     if (!p) { await wait(60); continue; }
     if (p.st > maxStage) maxStage = p.st;
     const w = p.wp || {};
-    /* 每次重开都把目标重算一遍：手上等级最高的那把新武器（都掉了就等新卡） */
+    /* 每次重开重新计算目标：持有等级最高的新武器（均已丢失则等待新卡） */
     if (Object.keys(w).length === 0) target = '';
     if (!target) {
       let bestLv = 0;
@@ -89,7 +89,7 @@ async function main() {
         continue;
       }
       if (p.rr > 0) { bot.send({ t: 'reroll' }); await wait(150); continue; }
-      /* 刷不出目标就选技能/被动，别把武器槽塞满别的武器 */
+      /* 未刷出目标时选择技能/被动，避免武器槽被其他武器占满 */
       const other = (p.ofs || []).find(c => c.id) || (p.ofp || []).find(c => c.id) || offers[0];
       if (other && other.id) { bot.send({ t: 'upgrade', id: other.id }); await wait(150); continue; }
     }

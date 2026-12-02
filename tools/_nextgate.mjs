@@ -22,7 +22,7 @@ const me = (b) => b.state && b.state.p.find(p => p.i === b.id);
 const A = bot('A'), B = bot('B');
 await sleep(800);
 
-/* 等两边都进结算，然后各自把卡点完 */
+/* 等待双方进入结算，再各自完成选卡 */
 let round = 0;
 for (let i = 0; i < 900; i++) {
   await sleep(100);
@@ -42,7 +42,7 @@ for (let i = 0; i < 900; i++) {
   if (A.state.m.length !== 0) log('!! 结算时场上还有怪');
 }
 
-/* 只有 A 点「下一关」，应该不推进 */
+/* 仅 A 点击「下一关」，应不推进 */
 A.ws.send(JSON.stringify({ t: 'next' }));
 await sleep(1500);
 {
@@ -51,7 +51,7 @@ await sleep(1500);
   if (a.st !== 1 || b2.st !== 1) log('!! 一个人点就推进了');
 }
 
-/* B 也点，应该一起进第 2 关 */
+/* B 同样点击后，应共同进入第 2 关 */
 B.ws.send(JSON.stringify({ t: 'next' }));
 await sleep(1500);
 {

@@ -21,7 +21,7 @@ function conn(name, token) {
 
 const a = conn('验证A', 'verify-dup-1');
 await wait(500);
-a.send({ t: 'input', dx: 0.5, dy: 0 });   // 动一下，确认 A 有角色
+a.send({ t: 'input', dx: 0.5, dy: 0 });   // 移动一次，确认 A 已生成角色
 await wait(300);
 
 const b = conn('验证B', 'verify-dup-1');

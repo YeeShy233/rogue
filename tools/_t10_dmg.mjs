@@ -1,6 +1,6 @@
 /* _t10_dmg.mjs - 任务 10 验收 6：六把新武器进化前后 30s 总伤害对照（vm 确定性，假目标）
    同一套假目标（6 只怪排成一条线，射程内），只切 evolved 有无，算倍率对照任务单第 5 节。
-   跑法：node tools\_t10_dmg.mjs */
+   运行方式：node tools\_t10_dmg.mjs */
 import fs from 'fs';
 import vm from 'vm';
 
@@ -94,7 +94,7 @@ const CDKEYS = ['shield', 'chain', 'burst', 'flame', 'frost', 'dagger', 'ice', '
 
 function mkPlayer(wid, evo) {
   const p = {
-    /* 站着不动（vx/dir 全 0）：地雷就落在脚下，冰锥/回旋镖朝 (20,0) 那只飞 */
+    /* 保持静止（vx/dir 全 0）：地雷落于脚下，冰锥/回旋镖射向 (20,0) 处目标 */
     id: 'p1', x: 0, y: 0, dirx: 0, diry: 0, vx: 0, vy: 0,
     dmg: 100, crit: 0, critMul: 2, atkSpeed: 2.1, range: 280,
     maxHp: 1000, hp: 1000, speed: 260, alive: true, inGame: true,
@@ -106,8 +106,8 @@ function mkPlayer(wid, evo) {
 }
 
 /* 假目标两档密度：
-   典型 = 1 只贴身 + 4×4 网格（110px），接近一关里同屏十几只怪的体感
-   密集 = 10×8 网格（40px），测范围/穿透类在怪堆里的收益 */
+   典型 = 1 只贴身 + 4×4 网格（110px），接近单关同屏十余只怪的实际密度
+   密集 = 10×8 网格（40px），测量范围/穿透类在怪群中的收益 */
 function mkDummies(dense) {
   const arr = [{ id: 1, x: 25, y: 0, r: 20, hp: 1e9, maxHp: 1e9, dead: false, kind: 'grunt', slowT: 0, markT: 0 }];
   let id = 2;
@@ -140,14 +140,14 @@ function run(wid, evo, dense) {
     api.tickMinions();
     api.tickPuddles();
     api.tickPoisons();
-    for (const m of ctx.monsters) m.hp = 1e9;   /* 假目标不回血，只保证不死 */
+    for (const m of ctx.monsters) m.hp = 1e9;   /* 假目标无回血，仅保证不会死亡 */
   }
   return ctx.__dmgTotal;
 }
 
 const NEW6 = ['ice', 'boom', 'orbit', 'mine', 'blood', 'turret'];
 const EXPECT = { ice: 1.5, boom: 1.6, orbit: 1.7, mine: 1.7, blood: 1.4, turret: 1.8 };
-const N = 3;   /* 每档跑 3 遍取平均，压掉 rnd(0.9,1.1) 的抖动 */
+const N = 3;   /* 每档运行 3 次取平均，抑制 rnd(0.9,1.1) 抖动 */
 
 function measure(dense) {
   const out = {};

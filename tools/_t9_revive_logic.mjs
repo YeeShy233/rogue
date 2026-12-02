@@ -24,7 +24,7 @@ const { reviveDeadPlayers, hurtPlayer, players, setMode } = ctx.__api;
 let ok = true;
 const check = (n, c) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + n); if (!c) ok = false; };
 
-/* 清关复活回血按 downs 衰减：1→50% 2→35% 3→20% 4→10% */
+/* 清关复活回血量按 downs 衰减：1→50% 2→35% 3→20% 4→10% */
 const testDowns = (downs, expectPct) => {
   const p = { id: 'a', alive: false, inGame: true, maxHp: 200, hp: 0, downs, stageExp: 0, revProg: 5, revBy: 'x' };
   ctx.players = new Map([['a', p]]);
@@ -36,7 +36,7 @@ check('downs=2 清关复活回 35% (200→70)', testDowns(2, 0.35));
 check('downs=3 清关复活回 20% (200→40)', testDowns(3, 0.2));
 check('downs=4 清关复活回 10% (200→20)', testDowns(4, 0.1));
 
-/* 无敌窗口：invT>0 时 hurtPlayer 直接 return，不掉血 */
+/* 无敌窗口：invT>0 时 hurtPlayer 直接 return，不损失血量 */
 ctx.players = new Map();
 const p2 = { id: 'b', x: 0, y: 0, alive: true, invT: 3, hp: 100, maxHp: 100, downs: 0, revProg: 0, revBy: null };
 hurtPlayer(p2, 50);

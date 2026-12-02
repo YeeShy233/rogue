@@ -25,7 +25,7 @@ await sleep(6000);
 const a1 = me(A);
 console.log(`A first: id=${A.id} lv=${a1.lv} exp=${a1.e} st=${a1.st} sk=${a1.sk}/${a1.skn} hd=${a1.hd}`);
 
-/* 关掉 A（模拟退出去），1 秒后用同一个 token 回来 */
+/* 关闭 A（模拟退出），1 秒后以同一 token 重连 */
 A.ws.close();
 await sleep(1200);
 const A2 = bot('A', TOK_A);
@@ -35,7 +35,7 @@ console.log(`A back: id=${A2.id} resumed=${A2.welcome && A2.welcome.resumed} lv=
 const ok = A2.id === A.id && a2 && a2.lv >= a1.lv && a2.st >= a1.st;
 console.log(ok ? 'PASS 角色接回来了' : 'FAIL 角色没接上');
 
-/* 换浏览器（新 token）应该是新角色 */
+/* 更换浏览器（新 token）应创建新角色 */
 const C = bot('A', 'tok-other');
 await sleep(1200);
 const c = me(C);

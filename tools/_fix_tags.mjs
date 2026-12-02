@@ -11,7 +11,7 @@ for (const [a, b] of pairs) {
   s = s.split(a).join(b);
 }
 fs.writeFileSync('public/index.html', s, 'utf8');
-// 粗校验：开闭标签数
+// 粗略校验：开闭标签数量
 const cnt = (re) => (s.match(re) || []).length;
 console.log('button', cnt(/<button/g), cnt(/<\/button>/g));
 console.log('span', cnt(/<span/g), cnt(/<\/span>/g));

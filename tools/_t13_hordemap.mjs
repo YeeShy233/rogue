@@ -1,4 +1,4 @@
-/* _t13_hordemap.mjs - v0.13.1：狂潮不吃选图（固定第 1 关），主线/一命仍按图起始关 */
+/* _t13_hordemap.mjs - v0.13.1：狂潮不受选图影响（固定第 1 关），主线/一命仍按图起始关 */
 import fs from 'fs';
 import vm from 'vm';
 

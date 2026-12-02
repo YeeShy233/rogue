@@ -1,5 +1,5 @@
 /* _t13_live.mjs - 真机（8799 副本）：挑战词条
-   房主发 ch → 快照/ hub 对上、非房主发被忽略、开局后怪数量确实变多、结算带 score */
+   房主发送 ch → 快照/hub 一致、非房主发送被忽略、开局后怪物数量增加、结算带 score */
 import { makeBot, auth, join, me, waitFor, wait } from './_t8_helpers.mjs';
 
 let ok = true;
@@ -13,7 +13,7 @@ async function main() {
   await join(host);
   await waitFor(() => host.hub && host.lastSnap && host.lastSnap.ph === 0, 8000);
 
-  /* 1. 房主发 ch，hub 与快照都对上 */
+  /* 1. 房主发送 ch，hub 与快照一致 */
   host.send({ t: 'ch', list: ['swarm', 'tank'] });
   await waitFor(() => host.hub && JSON.stringify(host.hub.ch) === JSON.stringify(['swarm', 'tank']), 4000);
   check('房主发 ch → hub.ch = [swarm,tank]', host.hub && JSON.stringify(host.hub.ch) === JSON.stringify(['swarm', 'tank']), JSON.stringify(host.hub && host.hub.ch));
@@ -31,7 +31,7 @@ async function main() {
   host.send({ t: 'ch', list: ['rush', 'swarm'] });
   await waitFor(() => host.hub && host.hub.mode === 'horde' && JSON.stringify(host.hub.ch) === JSON.stringify(['swarm']), 4000);
   check('狂潮下 rush 回落、只留 swarm', host.hub && host.hub.mode === 'horde' && JSON.stringify(host.hub.ch) === JSON.stringify(['swarm']), JSON.stringify(host.hub && host.hub.ch));
-  /* 切回主线，重选 swarm+tank */
+  /* 切回主线，重新选择 swarm+tank */
   host.send({ t: 'mode', mode: 'standard' });
   await wait(200);
   host.send({ t: 'ch', list: ['swarm', 'tank'] });
@@ -49,15 +49,15 @@ async function main() {
   check('房主词条未被非房主改', host.hub && JSON.stringify(host.hub.ch) === JSON.stringify(['swarm', 'tank']));
   const guestId = guest.id;
   guest.ws.close();
-  /* 等服务端把 guest 移出 players（不然 guest 的 ready=false 会卡住 maybeStart） */
+  /* 等待服务端将 guest 移出 players（否则 guest 的 ready=false 会阻塞 maybeStart） */
   await waitFor(() => host.lastSnap && (host.lastSnap.p || []).every(x => x.i !== guestId), 8000);
 
-  /* 5. 开局：swarm 让第 1 关 stageNeed 从 10 变 14 */
+  /* 5. 开局：swarm 使第 1 关 stageNeed 由 10 变为 14 */
   host.send({ t: 'ready', on: true });
   await waitFor(() => host.lastSnap && host.lastSnap.ph === 1, 10000);
   const p0 = me(host);
   check('开局后 skn = 14（swarm 生效）', p0 && p0.skn === 14, 'skn=' + (p0 && p0.skn));
-  /* 等怪刷出来：swarm 下额度 14，怪数应能超过无词条基线的 10 */
+  /* 等待怪物刷出：swarm 下额度 14，怪物数应超过无词条基线的 10 */
   await waitFor(() => host.lastSnap && (host.lastSnap.m || []).length >= 11, 15000);
   check('怪数量明显变多（>=11）', host.lastSnap && (host.lastSnap.m || []).length >= 11, 'm=' + ((host.lastSnap && host.lastSnap.m) || []).length);
 

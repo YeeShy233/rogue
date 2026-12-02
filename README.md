@@ -1,80 +1,76 @@
 # rogue
 
-一个用 Node.js + 原生 Canvas 做的多人生存肉鸽小游戏：服务器算一切，浏览器只负责画和按键。
+基于 Node.js 与原生 Canvas 实现的多人生存肉鸽游戏。服务端承担全部游戏逻辑，浏览器端仅负责渲染与输入。
 
-- 几个人进同一个房间，房主选图和难度
-- 18 把武器、18 个技能、31 张被动卡、12 条进化
-- 三种模式：主线、狂潮（不封顶）、一命
+## 特性
 
-## 需要什么
+- 多人大厅：房主选择地图与难度，其余玩家加入同一房间
+- 内容规模：18 把武器、18 个技能、31 张被动卡、12 条进化路线
+- 三种模式：主线、狂潮（无上限）、一命
 
-- Node.js 18 或以上
-- 一个现代浏览器
+## 环境要求
 
-## 跑起来
+- Node.js 18 及以上
+- 支持现代浏览器的设备
+
+## 运行
 
 ```bash
-git clone <仓库地址> rogue
+git clone <repository-url> rogue
 cd rogue
 npm install
 npm start
 ```
 
-然后在浏览器打开 <http://localhost:8731>。
+启动后访问 <http://localhost:8731>。
 
-`npm start` 就是 `node server.mjs`，只装一个依赖 `ws`。
+`npm start` 等价于 `node server.mjs`，唯一运行时依赖为 `ws`。
 
-端口被占用就换一个：
+### 配置项
 
-```bash
-# Windows PowerShell
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PORT` | `8731` | HTTP 与 WebSocket 监听端口 |
+| `DATA_DIR` | `./data` | 账号数据目录，不存在时自动创建 |
+
+示例（PowerShell）：
+
+```powershell
 $env:PORT=8740; npm start
-# macOS / Linux
-PORT=8740 npm start
-```
-
-账号数据默认放 `data\accounts.json`，目录不存在会自己建。想换位置用 `DATA_DIR`：
-
-```bash
 $env:DATA_DIR="D:\rogue-data"; npm start
 ```
 
 ## 联机
 
-- **局域网**：服务端监听所有网卡，把 `http://<你的局域网IP>:8731` 发给别人就能进
-- **外网**：用一条隧道（cpolar 之类）把 8731 暴露出去，或者自己做端口映射；地址每次重分配，别写死
+- 局域网：服务端监听全部网卡，其他设备访问 `http://<主机局域网地址>:8731`
+- 公网：通过隧道（如 cpolar）或端口转发暴露 8731；隧道地址每次启动可能变化，不应硬编码
 
-## 目录
+## 目录结构
 
-本体就这些：
-
-| 路径 | 作用 |
+| 路径 | 说明 |
 | --- | --- |
-| `server.mjs` | 服务器：房间、规则、怪物、弹道、选卡、快照 |
-| `public/index.html` | 页面骨架 |
+| `server.mjs` | 服务端：房间、规则、怪物、弹道、选卡、快照 |
+| `public/index.html` | 页面结构 |
 | `public/game.js` | 客户端：渲染、输入、面板 |
 | `public/style.css` | 样式 |
 | `package.json` | 依赖与启动脚本 |
-
-外围（跑游戏不需要）：
-
-- `tools/`：测试脚本（离线 vm 与 8799 真机）、备份、运维脚本
-- `launcher/`：桌面启动快捷方式
-- `HANDOFF.md`：交接说明与版本历史
-- `WORKBUDDY-*.md`：任务单、提示词、复用地图
+| `tools/` | 测试脚本、备份与运维工具（运行游戏非必需） |
+| `launcher/` | 桌面启动器 |
+| `HANDOFF.md` | 交接文档与版本记录 |
+| `WORKBUDDY-*.md` | 任务单、提示词与开发说明 |
 
 ## 测试
 
-离线单测直接用 Node 跑：
+离线单测直接以 Node 运行：
 
 ```bash
 node tools/_t12_pool.mjs
 node tools/_t13_hordemap.mjs
 ```
 
-真机测试会自己起一份 8799 副本，跑完要记得关掉，别把测试账号写进线上 `data/`。
+真机测试会自动启动 8799 端口副本，测试结束后须手动关闭，避免测试数据写入生产 `data/` 目录。
 
-## 注意
+## 说明
 
-- `data/` 里是真实账号，不要提交进仓库
-- 没有 npm 之外的构建步骤，改完刷新就能看到
+- `data/` 存放账号数据，不应纳入版本控制
+- 无构建步骤，修改后刷新页面即可生效

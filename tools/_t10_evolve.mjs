@@ -1,7 +1,7 @@
 /* _t10_evolve.mjs - 任务 10 验收：六把新武器的 A 分支进化线
    A 段：出卡 / 收卡 / 互斥 / 防伪造 / 文案数字溯源（纯 vm，确定性）
    B 段：六条新机制单测（冰碎裂、三叉、四刃、地雷火圈、血刃回血、双炮台）
-   跑法：node tools\_t10_evolve.mjs   exit 0 且无 FAIL */
+   运行方式：node tools\_t10_evolve.mjs   exit 0 且无 FAIL */
 import fs from 'fs';
 import vm from 'vm';
 
@@ -80,14 +80,14 @@ const mkP = (weapons) => ({
   dmg: 14, range: 280, crit: 0.06, critMul: 2, atkSpeed: 2.1, maxHp: 120, hp: 120, cards: {},
 });
 
-/* A1 六条 A 分支都进了 EVOLVE，且都是新名字 */
+/* A1 六条 A 分支均进入 EVOLVE，且均为新名称 */
 for (const wid of NEW6) {
   check('EVOLVE.' + wid + ' 存在（' + (EVOLVE[wid] && EVOLVE[wid].name) + '）', !!EVOLVE[wid]);
   check('EVOLVE_B.' + wid + ' 不存在（本轮不加 B）', !EVOLVE_B[wid]);
 }
 check('EVOLVE 共 12 条（老 6 + 新 6）', Object.keys(EVOLVE).length === 12);
 
-/* A2 每把满级武器：出 e:<wid>，不出 e:<wid>:b，也不出普通卡 */
+/* A2 每把满级武器：仅出 e:<wid>，不出 e:<wid>:b 与普通卡 */
 for (const wid of NEW6) {
   const p = mkP({ [wid]: 5 });
   let sawA = false, sawB = false, sawW = false;
@@ -103,7 +103,7 @@ for (const wid of NEW6) {
   check('Lv5 ' + wid + ' 不再出普通卡', !sawW);
 }
 
-/* A3 applyUpgrade → evolved[wid] === 1，进化后整把武器退出卡池 */
+/* A3 applyUpgrade → evolved[wid] === 1，进化后该武器退出卡池 */
 for (const wid of NEW6) {
   const p = mkP({ [wid]: 5 });
   applyUpgrade(p, 'e:' + wid);
@@ -124,7 +124,7 @@ for (const wid of NEW6) {
   check('Lv3 伪造 e:' + wid + ' 被拒', !p.evolved[wid]);
 }
 
-/* A5 文案数字溯源：desc 里每个数字都要能在 EVOLVE[wid] 或 WEAPON 里找到 */
+/* A5 文案数字溯源：desc 中每个数字须可在 EVOLVE[wid] 或 WEAPON 中找到 */
 const numSet = (wid) => {
   const s = new Set();
   const push = (v) => {
@@ -191,7 +191,7 @@ __api = { tickProjectiles, fireWeapons, tickMinions, tickPuddles, stepOrbit,
 };
 `;
 
-/* 环刃那段直接从 tick() 里切出来，和线上代码保持同一份实现 */
+/* 环刃段直接自 tick() 提取，与线上代码保持同一实现 */
 const oStart = src.indexOf('    // 环刃：');
 const oEnd = src.indexOf('    // 拾取经验');
 if (oStart < 0 || oEnd < 0) throw new Error('找不到环刃代码段');
@@ -217,7 +217,7 @@ const mkMon = (id, x, y, r) => ({ id, x, y, r: r == null ? 10 : r, hp: 1e6, maxH
 const reset = () => { M.monsters.length = 0; M.projectiles.length = 0; M.minions.length = 0; M.puddles.length = 0; M.effects.length = 0; M.hits.length = 0; M.setTickN(0); };
 const isNew = (arr, v) => arr.indexOf(v) >= 0;
 
-/* ---------- B1 冰锥箭：第 3 个目标炸开 ---------- */
+/* ---------- B1 冰锥箭：第 3 个目标处爆炸 ---------- */
 reset();
 const pIce = mk({ weapons: { ice: 5 }, evolved: { ice: 1 } });
 M.players.set(1, pIce);
@@ -257,7 +257,7 @@ check('boom 单发伤害 ×0.7（' + booms[0].dmg + '）', booms[0].dmg === Math
 reset();
 const pOrb = mk({ weapons: { orbit: 5 }, evolved: { orbit: 1 } });
 M.players.set(1, pOrb);
-M.monsters.push(mkMon(5, 0, 0, 220));   /* 大身位，4 把刃都能扫到 */
+M.monsters.push(mkMon(5, 0, 0, 220));   /* 大身位，4 把刃均可命中 */
 const seenBlades = new Set();
 for (let i = 0; i < 200; i++) { M.tickUp(); M.stepOrbit(pOrb); }
 for (const k of Object.keys(pOrb.orbitHits)) seenBlades.add(k.split(':')[1]);
@@ -265,7 +265,7 @@ check('orbit 进化后 4 把刃各自独立冷却（键 ' + [...seenBlades].join
   seenBlades.size === 4 && !isNew([...seenBlades], '4'));
 const keyHits = M.hits.length;
 check('orbit 4 刃持续掉血（200 tick 内命中 ' + keyHits + ' 次）', keyHits > 20);
-/* 冷却：同一把刃两次命中间隔应为 round(0.25/DT)=5 tick */
+/* 冷却：同一刃两次命中间隔应为 round(0.25/DT)=5 tick */
 reset();
 const pOrb2 = mk({ weapons: { orbit: 5 }, evolved: { orbit: 1 } });
 M.players.set(1, pOrb2);
@@ -278,7 +278,7 @@ for (let i = 0; i < 60; i++) {
 }
 const gap0 = Math.round(EVOLVE.orbit.hitCd / DT);
 check('orbit 命中间隔按时间算 = ' + gap0 + ' tick（0.25s）', gap0 === 5);
-/* 半径：怪放在 160 处，2 刃半径 130 打不到、4 刃半径 149.5+26 打得到 */
+/* 半径：怪物置于 160 处，2 刃半径 130 无法命中，4 刃半径 149.5+26 可命中 */
 reset();
 const pOrbN = mk({ weapons: { orbit: 5 }, evolved: {} });
 M.players.set(1, pOrbN);
@@ -294,7 +294,7 @@ check('orbit 进化：半径 149.5 打得到 160 处的怪', M.hits.filter(h => 
 check('orbit 单刃伤害 ×0.85（' + (M.hits[0] && M.hits[0].dmg) + '）',
   M.hits[0] && M.hits[0].dmg === Math.round(100 * WEAPON.orbitMul * 2 * 0.85));
 
-/* ---------- B4 地雷：上限 5、半径 150、炸完火圈 ---------- */
+/* ---------- B4 地雷：上限 5、半径 150、爆炸后生成火圈 ---------- */
 reset();
 const pMine = mk({ weapons: { mine: 5 }, evolved: { mine: 1 } });
 M.players.set(1, pMine);
@@ -310,7 +310,7 @@ check('mine 炸完留 minefire 火圈（r=90 / life=2 / mul=0.175）',
   !!firePuddle && firePuddle.r === 90 && firePuddle.life === 2 && Math.abs(firePuddle.mul - 0.175) < 1e-9);
 check('mine 推了 minefire 特效给客户端', M.effects.some(e => e.k === 'minefire'));
 check('mine 半径 150 内的怪都吃到伤害', M.hits.filter(h => h.id === 11).length > 0 && M.hits.filter(h => h.id === 12).length > 0);
-/* 火圈持续伤：每 0.5s 跳一次（先只留一片火，5 座雷会同时炸） */
+/* 火圈持续伤害：每 0.5s 结算一次（仅保留一片火焰，5 座雷将同时引爆） */
 M.puddles.splice(0, M.puddles.length, firePuddle);
 firePuddle.tick = 0;
 M.hits.length = 0;
@@ -324,7 +324,7 @@ check('minefire 每次伤害 = 0.5 秒量 0.175 倍（' + (fireHits[0] && fireHi
 for (let i = 0; i < 25; i++) M.tickPuddles();   /* 累计 2.25s */
 check('minefire 2 秒后自动消失', firePuddle.dead === true);
 
-/* ---------- B5 血刃：抽血 3%、穿透 6、命中回血封顶 6% ---------- */
+/* ---------- B5 血刃：吸血 3%、穿透 6、命中回血封顶 6% ---------- */
 reset();
 const pBlood = mk({ weapons: { blood: 5 }, evolved: { blood: 1 }, hp: 50, maxHp: 100 });
 M.players.set(1, pBlood);
@@ -333,7 +333,7 @@ M.fireWeapons(pBlood);
 const bloodPr = M.projectiles.find(pr => pr.kind === 'blood');
 check('blood 进化后穿透=6', bloodPr && bloodPr.pierce === 6);
 check('blood 抽血 3%（50 → ' + pBlood.hp + '）', pBlood.hp === 50 - Math.max(1, Math.round(50 * 0.03)));
-/* 沿路放 8 只，只该打到 6 只，回 6 次 1% */
+/* 沿路放置 8 只，应仅命中 6 只，回血 6 次各 1% */
 M.monsters.length = 0;
 for (let i = 0; i < 8; i++) M.monsters.push(mkMon(30 + i, 60 + i * 40, 0, 10));
 const hpBefore = pBlood.hp;
@@ -341,7 +341,7 @@ for (let i = 0; i < 40; i++) M.tickProjectiles();
 check('blood 穿透 6：只打 6 只就停', M.hits.length === 6);
 check('blood 单发回血 6 次封顶（' + hpBefore + ' → ' + pBlood.hp + '）', pBlood.hp === hpBefore + 6);
 check('blood 推了 6 个 bloodheal 特效', M.effects.filter(e => e.k === 'bloodheal').length === 6);
-/* 去重：弹体停在怪身上多帧也只算一次 */
+/* 去重：弹体停留怪物身上多帧仅计一次 */
 reset();
 const pBlood2 = mk({ weapons: { blood: 5 }, evolved: { blood: 1 }, hp: 50, maxHp: 100 });
 M.players.set(1, pBlood2);
@@ -352,7 +352,7 @@ M.projectiles.push(stuck);
 for (let i = 0; i < 10; i++) M.tickProjectiles();
 check('blood 同一只怪多帧只命中一次（去重）', M.hits.length === 1 && pBlood2.hp === 51);
 
-/* ---------- B6 炮台：一次 2 座、上限 2、顶掉最早 ---------- */
+/* ---------- B6 炮台：每次 2 座、上限 2、替换最早 ---------- */
 reset();
 const pTur = mk({ weapons: { turret: 5 }, evolved: { turret: 1 }, dirx: 1, diry: 0 });
 M.players.set(1, pTur);
@@ -371,7 +371,7 @@ M.fireWeapons(pTur);
 const tur2 = M.minions.filter(mn => mn.kind === 'turret' && !mn.dead);
 check('turret 上限 2：第三次施放后仍是 2 座', tur2.length === 2);
 check('turret 顶掉的是最早那两座', tur2.every(mn => !isNew(oldIds, mn.id)));
-/* 未进化：仍然只有 1 座 */
+/* 未进化：仍仅 1 座 */
 reset();
 const pTurN = mk({ weapons: { turret: 5 }, evolved: {}, dirx: 1, diry: 0 });
 M.players.set(1, pTurN);
